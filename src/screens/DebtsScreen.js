@@ -24,6 +24,8 @@ import {
   CreditCard,
   Repeat,
   AlertTriangle,
+  Wallet,
+  SlidersHorizontal,
 } from 'lucide-react-native';
 import { SPACING, RADIUS, TYPOGRAPHY } from '../theme/theme';
 import { useTheme } from '../theme/ThemeContext';
