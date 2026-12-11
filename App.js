@@ -1,3 +1,4 @@
+import AnimatedSplash from './src/components/AnimatedSplash';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -27,6 +28,7 @@ function MainTabs({ currentUser, onLogout, onRestartTour }) {
   const bottomPadding = Math.max(insets.bottom, 12);
 
   return (
+    <>
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Tab.Navigator
@@ -58,10 +60,13 @@ function MainTabs({ currentUser, onLogout, onRestartTour }) {
         <Tab.Screen name="Portföy & Rapor" component={PortfolioReportScreen} />
       </Tab.Navigator>
     </>
+      {!splashDone && <AnimatedSplash onFinish={() => setSplashDone(true)} />}
+    </>
   );
 }
 
 export default function App() {
+  const [splashDone, setSplashDone] = useState(false);
   const [user, setUser] = useState(null);
   const [booting, setBooting] = useState(true);
   const [showTour, setShowTour] = useState(false);
