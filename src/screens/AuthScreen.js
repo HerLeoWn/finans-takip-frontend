@@ -52,7 +52,7 @@ export default function AuthScreen({ onAuthenticated }) {
     if (score <= 1) return { label: 'Zayıf', color: '#EF4444' };
     if (score === 2) return { label: 'Orta', color: '#F59E0B' };
     if (score === 3) return { label: 'İyi', color: '#3B82F6' };
-    return { label: 'Güçlü', color: '#10B981' };
+    return { label: 'Güçlü', color: '#00B87C' };
   };
 
   const handleSubmit = async () => {
@@ -158,7 +158,7 @@ export default function AuthScreen({ onAuthenticated }) {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: '#0D0F12' }}
+      style={{ flex: 1, backgroundColor: '#0C0E11' }}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 20 : 0}
     >
@@ -285,7 +285,7 @@ export default function AuthScreen({ onAuthenticated }) {
                       key={lvl}
                       style={[
                         styles.strengthSegment,
-                        { backgroundColor: pwCheck.score >= lvl ? strengthMeta.color : '#262B33' },
+                        { backgroundColor: pwCheck.score >= lvl ? strengthMeta.color : '#252B36' },
                       ]}
                     />
                   ))}
@@ -305,8 +305,8 @@ export default function AuthScreen({ onAuthenticated }) {
                     { ok: pwCheck.hasSymbol, text: '1 sembol (!@#...)' },
                   ].map((r, i) => (
                     <View key={i} style={styles.ruleItem}>
-                      <Check size={12} color={r.ok ? '#10B981' : '#64748B'} />
-                      <Text style={[styles.ruleText, { color: r.ok ? '#10B981' : '#64748B' }]}>{r.text}</Text>
+                      <Check size={12} color={r.ok ? '#00B87C' : '#64748B'} />
+                      <Text style={[styles.ruleText, { color: r.ok ? '#00B87C' : '#64748B' }]}>{r.text}</Text>
                     </View>
                   ))}
                 </View>
@@ -317,7 +317,7 @@ export default function AuthScreen({ onAuthenticated }) {
                 style={[
                   styles.input,
                   confirmPassword.length > 0 && {
-                    borderColor: password === confirmPassword ? '#10B981' : '#EF4444',
+                    borderColor: password === confirmPassword ? '#00B87C' : '#EF4444',
                   },
                 ]}
                 placeholder="Şifrenizi tekrar girin"
@@ -446,27 +446,27 @@ export default function AuthScreen({ onAuthenticated }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0D0F12' },
+  container: { flex: 1, backgroundColor: '#0C0E11' },
   content: { flexGrow: 1, justifyContent: 'center', padding: 22, paddingVertical: 40 },
   logoArea: { alignItems: 'center', marginBottom: 22 },
   tagline: { color: '#94A3B8', fontSize: 11, fontWeight: '700', letterSpacing: 2, marginTop: 6 },
   card: {
-    backgroundColor: '#16191E',
+    backgroundColor: '#14181E',
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#262B33',
+    borderColor: '#252B36',
   },
-  switchRow: { flexDirection: 'row', backgroundColor: '#0D0F12', borderRadius: 14, padding: 4, marginBottom: 14 },
+  switchRow: { flexDirection: 'row', backgroundColor: '#0C0E11', borderRadius: 14, padding: 4, marginBottom: 14 },
   switchBtn: { flex: 1, paddingVertical: 11, alignItems: 'center', borderRadius: 10 },
   switchActive: { backgroundColor: '#E11D48' },
   switchText: { color: '#94A3B8', fontSize: 14, fontWeight: '700' },
   switchTextActive: { color: '#FFFFFF' },
   label: { color: '#CBD5E1', fontSize: 12, fontWeight: '600', marginBottom: 6, marginTop: 12 },
   input: {
-    backgroundColor: '#0D0F12',
+    backgroundColor: '#0C0E11',
     borderWidth: 1,
-    borderColor: '#262B33',
+    borderColor: '#252B36',
     borderRadius: 12,
     padding: 13,
     fontSize: 14,
@@ -475,9 +475,9 @@ const styles = StyleSheet.create({
   pwWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0D0F12',
+    backgroundColor: '#0C0E11',
     borderWidth: 1,
-    borderColor: '#262B33',
+    borderColor: '#252B36',
     borderRadius: 12,
   },
   pwInput: { flex: 1, padding: 13, fontSize: 14, color: '#F8FAFC' },
@@ -486,11 +486,11 @@ const styles = StyleSheet.create({
   forgotText: { color: '#94A3B8', fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' },
   strengthContainer: {
     marginTop: 10,
-    backgroundColor: '#0D0F12',
+    backgroundColor: '#0C0E11',
     padding: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#262B33',
+    borderColor: '#252B36',
   },
   strengthBars: { flexDirection: 'row', gap: 6, marginBottom: 8 },
   strengthSegment: { flex: 1, height: 5, borderRadius: 99 },
@@ -507,7 +507,7 @@ const styles = StyleSheet.create({
   submitBtn: { backgroundColor: '#E11D48', paddingVertical: 15, borderRadius: 14, alignItems: 'center', marginTop: 20 },
   submitText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'flex-end' },
-  modalBox: { backgroundColor: '#16191E', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 22, borderTopWidth: 1, borderColor: '#262B33' },
+  modalBox: { backgroundColor: '#14181E', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 22, borderTopWidth: 1, borderColor: '#252B36' },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   modalTitle: { color: '#F8FAFC', fontSize: 18, fontWeight: '800' },
   modalDesc: { color: '#94A3B8', fontSize: 13, lineHeight: 20, marginBottom: 8 },

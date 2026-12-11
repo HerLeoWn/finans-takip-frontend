@@ -1,3 +1,4 @@
+import VexaBrandMark from '../components/VexaBrandMark';
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
@@ -342,7 +343,7 @@ export default function HomeScreen({ navigation, currentUser, onLogout, onRestar
               style={styles.portfolioMiniTag}
               onPress={() => navigation.navigate('Portföy & Rapor')}
             >
-              <TrendingUp size={12} color="#10B981" />
+              <TrendingUp size={12} color="#00B87C" />
               <Text style={styles.portfolioMiniTagText}>Portföy Aktif</Text>
             </TouchableOpacity>
           )}
@@ -362,7 +363,7 @@ export default function HomeScreen({ navigation, currentUser, onLogout, onRestar
           <View style={styles.walletDivider} />
           <TouchableOpacity style={styles.walletCell} onPress={() => navigation.navigate('Portföy & Rapor')}>
             <Text style={[styles.walletCellLabel, { color: '#6EE7B7' }]}>Yatırım</Text>
-            <Text style={[styles.walletCellVal, { color: '#10B981' }]}>
+            <Text style={[styles.walletCellVal, { color: '#00B87C' }]}>
               {hideBalances ? '•••• ₺' : `${portfolioVal.toLocaleString('tr-TR', { maximumFractionDigits: 0 })} ₺`}
             </Text>
           </TouchableOpacity>
@@ -756,8 +757,8 @@ const styles = StyleSheet.create({
   iconBtn: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   balanceCard: { borderRadius: RADIUS.lg, padding: SPACING.lg, marginBottom: SPACING.md },
   balanceLabel: { fontSize: 13, fontWeight: '600', marginBottom: 4 },
-  portfolioMiniTag: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(16, 185, 129, 0.14)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99 },
-  portfolioMiniTagText: { color: '#10B981', fontSize: 10, fontWeight: '700' },
+  portfolioMiniTag: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0, 184, 124, 0.14)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99 },
+  portfolioMiniTagText: { color: '#00B87C', fontSize: 10, fontWeight: '700' },
   balanceValue: { fontSize: 34, fontWeight: '800', letterSpacing: -0.8, marginBottom: 14, fontVariant: ['tabular-nums'] },
   walletStrip: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: RADIUS.md, paddingVertical: 10, paddingHorizontal: 8, marginBottom: 10 },
   walletCell: { flex: 1, alignItems: 'center' },

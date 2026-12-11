@@ -4,7 +4,7 @@ import Svg, { Circle, G } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../theme/ThemeContext';
 
-const SLICE_COLORS = ['#E11D48', '#10B981', '#3B82F6', '#F59E0B', '#8B5CF6', '#EC4899'];
+const SLICE_COLORS = ['#E11D48', '#00B87C', '#3B82F6', '#F59E0B', '#8B5CF6', '#EC4899'];
 
 export default function InteractiveDonut({ data = [], totalAmount = 0 }) {
   const { colors } = useTheme();

@@ -43,9 +43,9 @@ export default function VaultTransition({ onFinish }) {
 
   return (
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent>
-      <Animated.View style={[styles.overlay, { backgroundColor: '#0D0F12', opacity }]}>
+      <Animated.View style={[styles.overlay, { backgroundColor: '#0C0E11', opacity }]}>
         <Animated.View style={[styles.box, { transform: [{ scale }] }]}>
-          <View style={[styles.iconCircle, { borderColor: colors.primary, backgroundColor: '#16191E' }]}>
+          <View style={[styles.iconCircle, { borderColor: colors.primary, backgroundColor: '#14181E' }]}>
             <LockOpen size={30} color={colors.primary} />
           </View>
           <Text style={styles.title}>VEXA VAULT</Text>

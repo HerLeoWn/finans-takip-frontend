@@ -103,7 +103,7 @@ export function FinanceWidget({
           <TextWidget text="Kenara Ayrılacak" style={{ fontSize: 9, color: '#6EE7B7' }} />
           <TextWidget
             text={safeFormatTL(weeklySave, 0)}
-            style={{ fontSize: 13, fontWeight: 'bold', color: '#10B981', marginTop: 1 }}
+            style={{ fontSize: 13, fontWeight: 'bold', color: '#00B87C', marginTop: 1 }}
           />
         </FlexWidget>
       </FlexWidget>
@@ -147,7 +147,7 @@ export function FinanceWidget({
           <TextWidget text="Yatırım" style={{ fontSize: 9, color: '#6EE7B7' }} />
           <TextWidget
             text={safeFormatTL(portfolio, 0)}
-            style={{ fontSize: 11, fontWeight: 'bold', color: '#10B981', marginTop: 2 }}
+            style={{ fontSize: 11, fontWeight: 'bold', color: '#00B87C', marginTop: 2 }}
             maxLines={1}
           />
         </FlexWidget>

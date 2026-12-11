@@ -164,7 +164,7 @@ export default function BackendPulseLoader({ statusText = 'Veriler yükleniyor..
           <Svg width={128} height={128} viewBox="0 0 200 200">
             <Defs>
               <LinearGradient id="loaderCrimson" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0%" stopColor="#F43F5E" />
+                <Stop offset="0%" stopColor="#E11D48" />
                 <Stop offset="100%" stopColor="#BE123C" />
               </LinearGradient>
               <LinearGradient id="loaderSilver" x1="0" y1="0" x2="1" y2="1">

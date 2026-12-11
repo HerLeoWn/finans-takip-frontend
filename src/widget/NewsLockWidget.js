@@ -60,7 +60,7 @@ export function NewsLockWidget({
           >
             <TextWidget text="PİYASA & HABER" style={{ fontSize: 9, fontWeight: 'bold', color: '#FFFFFF' }} />
           </FlexWidget>
-          <TextWidget text={topFundLabel} style={{ fontSize: 10, fontWeight: 'bold', color: '#10B981' }} />
+          <TextWidget text={topFundLabel} style={{ fontSize: 10, fontWeight: 'bold', color: '#00B87C' }} />
         </FlexWidget>
 
         <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }} clickAction="REFRESH_WIDGET">
