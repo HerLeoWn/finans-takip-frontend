@@ -777,6 +777,9 @@ export default function DebtsScreen() {
       )}
 
       {/* YENİ BORÇ EKLEME MODALI */}
+        </>
+      )}
+
       <Modal visible={addOpen} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={[styles.modalBox, { backgroundColor: colors.surface }]}>
