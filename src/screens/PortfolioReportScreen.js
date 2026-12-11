@@ -143,15 +143,17 @@ export default function PortfolioReportScreen() {
     try {
       const deviceUpdated = [];
       const currentPortfolio = fundsData?.portfolio || [];
-      for (const item of currentPortfolio) {
-        if ((item.asset_type || 'Fon') === 'Fon') {
-          const livePrice = await fetchTefasPriceFromDevice(item.fund_code);
-          if (livePrice && livePrice > 0) {
-            await updateAssetPrice(item.fund_code, livePrice);
-            deviceUpdated.push({ code: item.fund_code, price: livePrice });
-          }
-        }
-      }
+      await Promise.all(
+        currentPortfolio
+          .filter((item) => (item.asset_type || 'Fon') === 'Fon')
+          .map(async (item) => {
+            const livePrice = await fetchTefasPriceFromDevice(item.fund_code);
+            if (livePrice && livePrice > 0) {
+              await updateAssetPrice(item.fund_code, livePrice);
+              deviceUpdated.push({ code: item.fund_code, price: livePrice });
+            }
+          })
+      );
 
       const syncRes = await syncMarketPrices().catch(() => ({ updatedCount: 0, updated: [] }));
       await loadAll();

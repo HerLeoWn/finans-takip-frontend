@@ -1,6 +1,6 @@
 <resources>
   <string name="app_name">VEXA</string>
-  <string name="expo_runtime_version" translatable="false">1.0.0</string>
+  <string name="expo_runtime_version" translatable="false">1.2.0</string>
   <string name="widget_financewidget_description" translatable="false">Toplam varlık, yatırım portföyü, yaklaşan borç ve haftalık tasarruf hedefi</string>
   <string name="widget_newslockwidget_description" translatable="false">Kilit ekranı ve ana ekran için portföy özeti ve güncel piyasa haberleri</string>
 </resources>

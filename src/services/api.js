@@ -85,3 +85,52 @@ export const getSummaryReport = () => api.get('/reports/summary').then(res => re
 export const savePushToken = (pushToken) => api.post('/push-token', { pushToken }).then(res => res.data);
 
 export default api;
+
+
+// Global Sunucu Hata / Çökme (404 / 502 / Offline) Olay Dinleyicisi
+let serverErrorListeners = [];
+export function subscribeServerError(listener) {
+  serverErrorListeners.push(listener);
+  return () => {
+    serverErrorListeners = serverErrorListeners.filter((l) => l !== listener);
+  };
+}
+function emitServerError(errInfo) {
+  serverErrorListeners.forEach((fn) => fn(errInfo));
+}
+
+api.defaults.timeout = 9000;
+
+api.interceptors.response.use(
+  (response) => {
+    emitServerError(null);
+    return response;
+  },
+  async (error) => {
+    const config = error.config || {};
+    const status = error.response?.status;
+
+    // 502 / 503 / 504 veya Network Error durumunda 1 kez sessizce yeniden dene
+    if (!config._retried && (!status || status >= 500)) {
+      config._retried = true;
+      await new Promise((r) => setTimeout(r, 900));
+      return api(config);
+    }
+
+    if (!status || status === 404 || status === 502 || status === 503 || status >= 500) {
+      emitServerError({
+        status: status || 'OFFLINE',
+        message:
+          status === 404
+            ? 'İstenen servis uç noktası bulunamadı (404).'
+            : status === 502 || status === 503
+            ? 'Vexa sunucusu şu an uyanıyor veya geçici bakım modunda (502).'
+            : 'Sunucuya ulaşılamıyor. İnternet bağlantını kontrol edip tekrar dene.',
+      });
+    }
+    return Promise.reject(error);
+  }
+);
+
+export const pingBackendWarmup = () => api.get('/health', { timeout: 5000 }).catch(() => null);
+export const checkAppVersion = () => api.get('/app-version', { timeout: 5000 }).then((r) => r.data).catch(() => null);

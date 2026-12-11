@@ -14,6 +14,7 @@ import PortfolioReportScreen from './src/screens/PortfolioReportScreen';
 import AuthScreen from './src/screens/AuthScreen';
 import SpotlightTour from './src/components/SpotlightTour';
 import BackendPulseLoader from './src/components/BackendPulseLoader';
+import VexaSystemOverlays from './src/components/VexaSystemOverlays';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { setApiUserId } from './src/services/api';
 import { registerForPushNotificationsAsync } from './src/services/notifications';
@@ -109,7 +110,8 @@ export default function App() {
     return (
       <ThemeProvider>
         <BackendPulseLoader statusText="Vexa oturumu doğrulanıyor..." />
-      </ThemeProvider>
+        <VexaSystemOverlays />
+    </ThemeProvider>
     );
   }
 
