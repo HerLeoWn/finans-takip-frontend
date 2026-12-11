@@ -82,9 +82,9 @@ export async function widgetTaskHandler(props) {
   // 1. Önce telefondaki yerel önbellekten 0ms içinde çiz (Boş widget sorununu kesin önler)
   try {
     const [cDash, cDebts, cFunds, cNews] = await Promise.all([
-      AsyncStorage.getItem('vexa_cache_dashboard'),
-      AsyncStorage.getItem('vexa_cache_debts'),
-      AsyncStorage.getItem('vexa_cache_funds'),
+      AsyncStorage.getItem(`vexa_cache_${userId}_dashboard`),
+      AsyncStorage.getItem(`vexa_cache_${userId}_debts`),
+      AsyncStorage.getItem(`vexa_cache_${userId}_funds`),
       AsyncStorage.getItem('vexa_cache_market_news'),
     ]);
 

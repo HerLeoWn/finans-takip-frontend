@@ -19,7 +19,34 @@
       "package": "com.mesut.vexa"
     },
     "plugins": [
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "FinanceWidget",
+              "label": "VEXA Finans Özeti",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "description": "Toplam varlık, banka, nakit, yatırım ve yaklaşan borç özeti",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "NewsLockWidget",
+              "label": "VEXA Portföy & Piyasa",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "description": "Güncel portföy değeri ve varlıklarına özel piyasa haberleri",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ]
     ],
     "extra": {
       "eas": {
