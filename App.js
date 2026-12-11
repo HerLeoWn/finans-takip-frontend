@@ -108,6 +108,10 @@ export default function App() {
     setShowTour(false);
   };
 
+  if (!splashDone) {
+    return <AnimatedSplash onFinish={() => setSplashDone(true)} />;
+  }
+
   return (
     <ThemeProvider>
       <SafeAreaProvider>
@@ -127,7 +131,6 @@ export default function App() {
               {showTour && <SpotlightTour userName={user.name || 'Dostum'} onComplete={handleCompleteTour} />}
             </View>
           )}
-          {!splashDone && <AnimatedSplash onFinish={() => setSplashDone(true)} />}
         </View>
       </SafeAreaProvider>
     </ThemeProvider>

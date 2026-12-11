@@ -1,158 +1,217 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Image, Animated, StyleSheet, Easing, Dimensions } from 'react-native';
+import { View, Text, Animated, StyleSheet, Easing, Dimensions, StatusBar } from 'react-native';
+import Svg, { Polygon, Defs, LinearGradient, Stop, Circle, Line } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 
 const { width } = Dimensions.get('window');
-const LOGO_SIZE = Math.min(width * 0.62, 260);
+const STAGE_SIZE = Math.min(width * 0.72, 290);
 
 export default function AnimatedSplash({ onFinish }) {
-  // 0.0s - Ignition (Merkez kivilcim ve enerji halkalari)
-  const sparkScale = useRef(new Animated.Value(0.1)).current;
+  // 0.0s - 0.5s: Ignition (Merkez kivilcim ve enerji halkasi)
   const sparkOpacity = useRef(new Animated.Value(0)).current;
-  const ringRedScale = useRef(new Animated.Value(0.3)).current;
-  const ringRedOpacity = useRef(new Animated.Value(0)).current;
-  const ringGreenScale = useRef(new Animated.Value(0.3)).current;
-  const ringGreenOpacity = useRef(new Animated.Value(0)).current;
+  const sparkScale = useRef(new Animated.Value(0.2)).current;
+  const ignitionRingScale = useRef(new Animated.Value(0.25)).current;
+  const ignitionRingOpacity = useRef(new Animated.Value(0)).current;
 
-  // 0.4s - 1.2s - Facet Assembly & Emerald Ascent
-  const logoScale = useRef(new Animated.Value(0.72)).current;
-  const logoOpacity = useRef(new Animated.Value(0)).current;
-  const logoTranslateY = useRef(new Animated.Value(18)).current;
-  const beamTranslateX = useRef(new Animated.Value(-LOGO_SIZE)).current;
+  // 0.4s - 1.1s: Base Forms & Facet Assembly (Kirmizi sol kanat + beyaz kristal fasetler)
+  const leftWingOpacity = useRef(new Animated.Value(0)).current;
+  const leftWingTranslateX = useRef(new Animated.Value(-28)).current;
+  const leftWingTranslateY = useRef(new Animated.Value(-18)).current;
+
+  const whiteFacetOpacity = useRef(new Animated.Value(0)).current;
+  const whiteFacetScale = useRef(new Animated.Value(0.75)).current;
+
+  // 1.1s - 1.7s: Emerald Ascent (Zumrut yesili yukselis oku + diyagonal isik huzmesi)
+  const emeraldOpacity = useRef(new Animated.Value(0)).current;
+  const emeraldTranslateX = useRef(new Animated.Value(-22)).current;
+  const emeraldTranslateY = useRef(new Animated.Value(26)).current;
+  const beamProgress = useRef(new Animated.Value(-STAGE_SIZE)).current;
   const beamOpacity = useRef(new Animated.Value(0)).current;
 
-  // 1.6s - Apex Lock
-  const lockRingScale = useRef(new Animated.Value(0.85)).current;
-  const lockRingOpacity = useRef(new Animated.Value(0)).current;
+  // 1.6s - 2.1s: Apex Lock (Cift renkli enerji vurumu ve VEXA FINANCE tipografisi)
+  const lockRedScale = useRef(new Animated.Value(0.7)).current;
+  const lockRedOpacity = useRef(new Animated.Value(0)).current;
+  const lockGreenScale = useRef(new Animated.Value(0.7)).current;
+  const lockGreenOpacity = useRef(new Animated.Value(0)).current;
 
-  // 2.0s - Final Resolve (Ana uygulamaya gecis)
-  const containerOpacity = useRef(new Animated.Value(1)).current;
+  const textOpacity = useRef(new Animated.Value(0)).current;
+  const textTranslateY = useRef(new Animated.Value(12)).current;
+
+  // 2.2s - 2.65s: Final Resolve
+  const rootOpacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     Animated.sequence([
-      // Asama 1: Ignition (0.0s - 0.4s)
+      // 1. Ignition (0.0s - 0.45s)
       Animated.parallel([
         Animated.timing(sparkOpacity, {
           toValue: 1,
-          duration: 220,
+          duration: 240,
           useNativeDriver: true,
         }),
         Animated.timing(sparkScale, {
-          toValue: 1.2,
-          duration: 380,
+          toValue: 1.35,
+          duration: 420,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
-        Animated.timing(ringRedOpacity, {
-          toValue: 0.65,
-          duration: 250,
+        Animated.timing(ignitionRingOpacity, {
+          toValue: 0.75,
+          duration: 260,
           useNativeDriver: true,
         }),
-        Animated.timing(ringRedScale, {
-          toValue: 1.35,
-          duration: 420,
+        Animated.timing(ignitionRingScale, {
+          toValue: 1.25,
+          duration: 450,
           easing: Easing.out(Easing.quad),
           useNativeDriver: true,
         }),
       ]),
 
-      // Asama 2: Facet Assembly & Emerald Ascent (0.4s - 1.2s)
+      // 2. Base Forms & Facet Assembly (0.45s - 1.15s)
       Animated.parallel([
         Animated.timing(sparkOpacity, {
           toValue: 0,
-          duration: 240,
+          duration: 220,
           useNativeDriver: true,
         }),
-        Animated.timing(ringRedOpacity, {
+        Animated.timing(ignitionRingOpacity, {
           toValue: 0,
-          duration: 300,
+          duration: 280,
           useNativeDriver: true,
         }),
-        Animated.timing(logoOpacity, {
+        Animated.timing(leftWingOpacity, {
           toValue: 1,
           duration: 420,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
-        Animated.spring(logoScale, {
-          toValue: 1,
-          friction: 7,
-          tension: 65,
-          useNativeDriver: true,
-        }),
-        Animated.timing(logoTranslateY, {
+        Animated.spring(leftWingTranslateX, {
           toValue: 0,
-          duration: 450,
-          easing: Easing.out(Easing.cubic),
+          friction: 7,
+          tension: 60,
           useNativeDriver: true,
         }),
-        // Emerald Ascent isik huzmesi gecisi
+        Animated.spring(leftWingTranslateY, {
+          toValue: 0,
+          friction: 7,
+          tension: 60,
+          useNativeDriver: true,
+        }),
         Animated.sequence([
           Animated.delay(140),
           Animated.parallel([
-            Animated.timing(beamOpacity, {
-              toValue: 0.85,
-              duration: 180,
+            Animated.timing(whiteFacetOpacity, {
+              toValue: 1,
+              duration: 420,
+              easing: Easing.out(Easing.cubic),
               useNativeDriver: true,
             }),
-            Animated.timing(beamTranslateX, {
-              toValue: LOGO_SIZE,
-              duration: 520,
-              easing: Easing.inOut(Easing.cubic),
+            Animated.spring(whiteFacetScale, {
+              toValue: 1,
+              friction: 6,
+              tension: 65,
               useNativeDriver: true,
             }),
           ]),
+        ]),
+      ]),
+
+      // 3. Emerald Ascent (1.15s - 1.75s)
+      Animated.parallel([
+        Animated.timing(emeraldOpacity, {
+          toValue: 1,
+          duration: 420,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.spring(emeraldTranslateX, {
+          toValue: 0,
+          friction: 6,
+          tension: 65,
+          useNativeDriver: true,
+        }),
+        Animated.spring(emeraldTranslateY, {
+          toValue: 0,
+          friction: 6,
+          tension: 65,
+          useNativeDriver: true,
+        }),
+        Animated.sequence([
+          Animated.timing(beamOpacity, {
+            toValue: 0.9,
+            duration: 150,
+            useNativeDriver: true,
+          }),
+          Animated.timing(beamProgress, {
+            toValue: STAGE_SIZE,
+            duration: 460,
+            easing: Easing.inOut(Easing.cubic),
+            useNativeDriver: true,
+          }),
           Animated.timing(beamOpacity, {
             toValue: 0,
-            duration: 160,
+            duration: 150,
             useNativeDriver: true,
           }),
         ]),
       ]),
 
-      // Asama 3: Apex Lock (1.2s - 1.65s)
+      // 4. Apex Lock + VEXA FINANCE Tipografi (1.75s - 2.3s)
       Animated.parallel([
-        Animated.timing(ringGreenOpacity, {
+        Animated.timing(lockRedOpacity, {
           toValue: 0.55,
-          duration: 160,
+          duration: 180,
           useNativeDriver: true,
         }),
-        Animated.timing(ringGreenScale, {
-          toValue: 1.45,
+        Animated.timing(lockRedScale, {
+          toValue: 1.38,
+          duration: 500,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(lockGreenOpacity, {
+          toValue: 0.65,
+          duration: 180,
+          useNativeDriver: true,
+        }),
+        Animated.timing(lockGreenScale, {
+          toValue: 1.22,
+          duration: 500,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(textOpacity, {
+          toValue: 1,
           duration: 420,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
-        Animated.timing(lockRingOpacity, {
-          toValue: 0.45,
-          duration: 160,
-          useNativeDriver: true,
-        }),
-        Animated.timing(lockRingScale, {
-          toValue: 1.25,
+        Animated.timing(textTranslateY, {
+          toValue: 0,
           duration: 420,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
       ]),
 
-      // Kisa bekleme & Final Resolve (1.65s - 2.2s)
+      // 5. Final Resolve (2.3s - 2.75s)
       Animated.parallel([
-        Animated.timing(ringGreenOpacity, {
+        Animated.timing(lockRedOpacity, {
           toValue: 0,
           duration: 240,
           useNativeDriver: true,
         }),
-        Animated.timing(lockRingOpacity, {
+        Animated.timing(lockGreenOpacity, {
           toValue: 0,
           duration: 240,
           useNativeDriver: true,
         }),
       ]),
-      Animated.delay(220),
-      Animated.timing(containerOpacity, {
+      Animated.delay(260),
+      Animated.timing(rootOpacity, {
         toValue: 0,
-        duration: 340,
+        duration: 320,
         easing: Easing.inOut(Easing.quad),
         useNativeDriver: true,
       }),
@@ -160,143 +219,263 @@ export default function AnimatedSplash({ onFinish }) {
       if (onFinish) onFinish();
     });
 
-    const hapticTimer = setTimeout(() => {
+    const t1 = setTimeout(() => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     }, 1150);
+    const t2 = setTimeout(() => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    }, 1750);
 
-    return () => clearTimeout(hapticTimer);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
   }, []);
 
   return (
-    <Animated.View style={[styles.container, { opacity: containerOpacity }]} pointerEvents="auto">
-      {/* Ignition Merkez Parlama */}
-      <Animated.View
-        style={[
-          styles.ignitionCore,
-          {
-            opacity: sparkOpacity,
-            transform: [{ scale: sparkScale }],
-          },
-        ]}
-      />
+    <Animated.View style={[styles.screen, { opacity: rootOpacity }]}>
+      <StatusBar barStyle="light-content" backgroundColor="#0D0F12" />
 
-      {/* Kirmizi Enerji Halkasi (#E11D48) */}
-      <Animated.View
-        style={[
-          styles.pulseRing,
-          {
-            borderColor: '#E11D48',
-            opacity: ringRedOpacity,
-            transform: [{ scale: ringRedScale }],
-          },
-        ]}
-      />
+      {/* Arka Plan Ince Izgara Cizgileri */}
+      <View style={styles.gridOverlay} pointerEvents="none">
+        <View style={styles.verticalGuide} />
+        <View style={styles.horizontalGuide} />
+      </View>
 
-      {/* Zumrut Yesili Enerji Halkasi (#10B981) */}
-      <Animated.View
-        style={[
-          styles.pulseRing,
-          {
-            borderColor: '#10B981',
-            opacity: ringGreenOpacity,
-            transform: [{ scale: ringGreenScale }],
-          },
-        ]}
-      />
-
-      {/* Apex Lock Ic Halka */}
-      <Animated.View
-        style={[
-          styles.innerLockRing,
-          {
-            opacity: lockRingOpacity,
-            transform: [{ scale: lockRingScale }],
-          },
-        ]}
-      />
-
-      {/* Ana VEXA Finance Logosu (Dogrudan mevcut assets/icon.png) */}
-      <Animated.View
-        style={[
-          styles.logoWrapper,
-          {
-            opacity: logoOpacity,
-            transform: [{ scale: logoScale }, { translateY: logoTranslateY }],
-          },
-        ]}
-      >
-        <Image
-          source={require('../../assets/icon.png')}
-          style={styles.logoImage}
-          resizeMode="contain"
-        />
-
-        {/* Emerald Ascent Isik Gecisi */}
+      {/* Merkez Sahne */}
+      <View style={styles.stage}>
+        {/* Ignition Merkez Kivilcim */}
         <Animated.View
           style={[
-            styles.lightSweep,
+            styles.ignitionDot,
             {
-              opacity: beamOpacity,
-              transform: [{ translateX: beamTranslateX }, { rotate: '28deg' }],
+              opacity: sparkOpacity,
+              transform: [{ scale: sparkScale }],
             },
           ]}
         />
+
+        {/* Ignition Halkasi */}
+        <Animated.View
+          style={[
+            styles.ring,
+            {
+              borderColor: '#E11D48',
+              opacity: ignitionRingOpacity,
+              transform: [{ scale: ignitionRingScale }],
+            },
+          ]}
+        />
+
+        {/* Apex Lock Cift Renkli Halkalar */}
+        <Animated.View
+          style={[
+            styles.ring,
+            {
+              borderColor: '#E11D48',
+              opacity: lockRedOpacity,
+              transform: [{ scale: lockRedScale }],
+            },
+          ]}
+        />
+        <Animated.View
+          style={[
+            styles.ringInner,
+            {
+              borderColor: '#10B981',
+              opacity: lockGreenOpacity,
+              transform: [{ scale: lockGreenScale }],
+            },
+          ]}
+        />
+
+        {/* Katman 1: Sol Kirmizi V Kanadi (Base Form) */}
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              opacity: leftWingOpacity,
+              transform: [{ translateX: leftWingTranslateX }, { translateY: leftWingTranslateY }],
+            },
+          ]}
+        >
+          <Svg width={STAGE_SIZE} height={STAGE_SIZE} viewBox="0 0 200 200">
+            <Defs>
+              <LinearGradient id="crimsonGrad" x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0%" stopColor="#F43F5E" />
+                <Stop offset="100%" stopColor="#BE123C" />
+              </LinearGradient>
+            </Defs>
+            <Polygon points="44,54 74,54 102,118 88,148" fill="url(#crimsonGrad)" />
+            <Polygon points="44,54 58,54 94,134 88,148" fill="#FB7185" opacity="0.45" />
+          </Svg>
+        </Animated.View>
+
+        {/* Katman 2: Beyaz Geometrik Fasetler (Facet Assembly) */}
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              opacity: whiteFacetOpacity,
+              transform: [{ scale: whiteFacetScale }],
+            },
+          ]}
+        >
+          <Svg width={STAGE_SIZE} height={STAGE_SIZE} viewBox="0 0 200 200">
+            <Defs>
+              <LinearGradient id="silverGrad" x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0%" stopColor="#FFFFFF" />
+                <Stop offset="100%" stopColor="#CBD5E1" />
+              </LinearGradient>
+            </Defs>
+            {/* Ic Beyaz V */}
+            <Polygon points="74,54 92,54 106,88 96,108" fill="url(#silverGrad)" />
+            <Polygon points="96,108 114,74 128,74 104,124" fill="#F8FAFC" />
+            {/* Alt Beyaz Kristal Uc */}
+            <Polygon points="88,148 102,118 122,102 102,158" fill="#E2E8F0" />
+            <Polygon points="102,158 122,102 136,102 110,158" fill="#94A3B8" />
+          </Svg>
+        </Animated.View>
+
+        {/* Katman 3: Zumrut Yesili Yukselis Oku (Emerald Ascent) */}
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              opacity: emeraldOpacity,
+              transform: [{ translateX: emeraldTranslateX }, { translateY: emeraldTranslateY }],
+            },
+          ]}
+        >
+          <Svg width={STAGE_SIZE} height={STAGE_SIZE} viewBox="0 0 200 200">
+            <Defs>
+              <LinearGradient id="emeraldGrad" x1="0" y1="1" x2="1" y2="0">
+                <Stop offset="0%" stopColor="#059669" />
+                <Stop offset="60%" stopColor="#10B981" />
+                <Stop offset="100%" stopColor="#34D399" />
+              </LinearGradient>
+            </Defs>
+            {/* Ok Govdesi ve Basi */}
+            <Polygon
+              points="106,88 126,88 144,58 134,50 166,40 164,74 154,66 132,102 100,102"
+              fill="url(#emeraldGrad)"
+            />
+            <Polygon
+              points="144,58 134,50 166,40 150,62"
+              fill="#6EE7B7"
+              opacity="0.65"
+            />
+          </Svg>
+        </Animated.View>
+
+        {/* Diyagonal Isik Huzmesi */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.lightBeam,
+            {
+              opacity: beamOpacity,
+              transform: [{ translateX: beamProgress }, { rotate: '-32deg' }],
+            },
+          ]}
+        />
+      </View>
+
+      {/* Final Resolve Tipografi: VEXA FINANCE */}
+      <Animated.View
+        style={[
+          styles.brandBlock,
+          {
+            opacity: textOpacity,
+            transform: [{ translateY: textTranslateY }],
+          },
+        ]}
+      >
+        <Text style={styles.brandTitle}>VEXA</Text>
+        <Text style={styles.brandSubtitle}>F I N A N C E</Text>
       </Animated.View>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    ...StyleSheet.absoluteFillObject,
+  screen: {
+    flex: 1,
     backgroundColor: '#0D0F12',
     justifyContent: 'center',
     alignItems: 'center',
-    zIndex: 9999,
-    elevation: 9999,
   },
-  ignitionCore: {
+  gridOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  verticalGuide: {
     position: 'absolute',
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: '#F8FAFC',
-    shadowColor: '#E11D48',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 1,
-    shadowRadius: 18,
+    width: 1,
+    height: '100%',
+    backgroundColor: 'rgba(148, 163, 184, 0.06)',
   },
-  pulseRing: {
+  horizontalGuide: {
     position: 'absolute',
-    width: LOGO_SIZE * 0.92,
-    height: LOGO_SIZE * 0.92,
-    borderRadius: (LOGO_SIZE * 0.92) / 2,
-    borderWidth: 2,
+    width: '100%',
+    height: 1,
+    backgroundColor: 'rgba(148, 163, 184, 0.06)',
   },
-  innerLockRing: {
-    position: 'absolute',
-    width: LOGO_SIZE * 0.78,
-    height: LOGO_SIZE * 0.78,
-    borderRadius: (LOGO_SIZE * 0.78) / 2,
-    borderWidth: 1.5,
-    borderColor: 'rgba(248, 250, 252, 0.35)',
-  },
-  logoWrapper: {
-    width: LOGO_SIZE,
-    height: LOGO_SIZE,
+  stage: {
+    width: STAGE_SIZE,
+    height: STAGE_SIZE,
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
-    borderRadius: 28,
   },
-  logoImage: {
-    width: LOGO_SIZE,
-    height: LOGO_SIZE,
-  },
-  lightSweep: {
+  ignitionDot: {
     position: 'absolute',
-    width: 34,
-    height: LOGO_SIZE * 1.5,
-    backgroundColor: 'rgba(16, 185, 129, 0.28)',
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#E11D48',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 1,
+    shadowRadius: 20,
+    elevation: 12,
+  },
+  ring: {
+    position: 'absolute',
+    width: STAGE_SIZE * 0.82,
+    height: STAGE_SIZE * 0.82,
+    borderRadius: (STAGE_SIZE * 0.82) / 2,
+    borderWidth: 2,
+  },
+  ringInner: {
+    position: 'absolute',
+    width: STAGE_SIZE * 0.68,
+    height: STAGE_SIZE * 0.68,
+    borderRadius: (STAGE_SIZE * 0.68) / 2,
+    borderWidth: 1.5,
+  },
+  lightBeam: {
+    position: 'absolute',
+    width: 28,
+    height: STAGE_SIZE * 1.4,
+    backgroundColor: 'rgba(52, 211, 153, 0.32)',
+  },
+  brandBlock: {
+    marginTop: -12,
+    alignItems: 'center',
+  },
+  brandTitle: {
+    color: '#F8FAFC',
+    fontSize: 38,
+    fontWeight: '900',
+    letterSpacing: 8,
+  },
+  brandSubtitle: {
+    color: '#94A3B8',
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 4,
+    marginTop: 6,
   },
 });
