@@ -34,7 +34,7 @@ import {
 import { SPACING, RADIUS, TYPOGRAPHY } from '../theme/theme';
 import { useTheme } from '../theme/ThemeContext';
 import VexaCalendarPicker from '../components/VexaCalendarPicker';
-import { fetchTefasPriceFromDevice } from '../services/tefasClient';
+import { fetchTefasPriceFromDevice, fetchTefasMetadataFromDevice, deriveCategoryFromLiveTitle } from '../services/tefasClient';
 import {
   getFunds,
   addFundTransaction,
@@ -84,6 +84,39 @@ export default function PortfolioReportScreen() {
   });
   const [assetType, setAssetType] = useState('Fon');
   const [fundCode, setFundCode] = useState('');
+  const [liveFundPreview, setLiveFundPreview] = useState(null);
+  const [lookingUpFund, setLookingUpFund] = useState(false);
+
+  useEffect(() => {
+    const clean = String(fundCode || '').trim().toUpperCase();
+    if (assetType !== 'Fon' || clean.length < 3) {
+      setLiveFundPreview(null);
+      setLookingUpFund(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLookingUpFund(true);
+    const timer = setTimeout(async () => {
+      const meta = await fetchTefasMetadataFromDevice(clean);
+      if (!cancelled) {
+        setLiveFundPreview(meta);
+        setLookingUpFund(false);
+        if (meta && meta.category) {
+          setFundCategoryMap((prev) => {
+            const updated = { ...prev, [clean]: meta.category };
+            AsyncStorage.setItem('@vexa_fund_categories', JSON.stringify(updated)).catch(() => {});
+            return updated;
+          });
+        }
+      }
+    }, 450);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [fundCode, assetType]);
   const [actionType, setActionType] = useState('buy');
   const [calcMode, setCalcMode] = useState('unit'); // 'unit' | 'total'
   const [units, setUnits] = useState('');
@@ -468,6 +501,28 @@ export default function PortfolioReportScreen() {
                 value={fundCode}
                 onChangeText={setFundCode}
               />
+            {assetType === 'Fon' && fundCode.trim().length >= 3 && (
+              <View style={{ marginTop: 6, marginBottom: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border }}>
+                {lookingUpFund ? (
+                  <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '600' }}>
+                    Midas üzerinden {fundCode.trim().toUpperCase()} fon bilgisi sorgulanıyor...
+                  </Text>
+                ) : liveFundPreview ? (
+                  <View>
+                    <Text numberOfLines={1} style={{ color: colors.accent, fontSize: 11, fontWeight: '800' }}>
+                      ✓ {liveFundPreview.category} ({liveFundPreview.source})
+                    </Text>
+                    <Text numberOfLines={1} style={{ color: colors.textSecondary, fontSize: 10, marginTop: 2 }}>
+                      {liveFundPreview.title}{liveFundPreview.price ? ' • Son Fiyat: ' + formatMoney(liveFundPreview.price, 4) + ' ₺' : ''}
+                    </Text>
+                  </View>
+                ) : (
+                  <Text style={{ color: colors.textMuted, fontSize: 11 }}>
+                    {fundCode.trim().toUpperCase()} için canlı başlık alınamadı (manuel kaydedilebilir)
+                  </Text>
+                )}
+              </View>
+            )}
               <View style={[styles.actionSwitch, { backgroundColor: colors.background }]}>
                 <TouchableOpacity
                   style={[styles.actionBtn, actionType === 'buy' && { backgroundColor: colors.accent }]}
