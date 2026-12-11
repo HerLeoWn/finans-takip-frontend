@@ -661,13 +661,7 @@ export default function PortfolioReportScreen() {
                             {item.asset_type}
                           </Text>
                         </View>
-                        {daysLabel !== "" && (
-                          <View style={[styles.typeTag, { backgroundColor: colors.surfaceAlt }]}>
-                            <Text style={{ color: colors.textSecondary, fontSize: 10, fontWeight: "700" }}>
-                              {buyDateLabel} → Bugün ({daysLabel})
-                            </Text>
-                          </View>
-                        )}
+                        
                       </View>
                       <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 4 }}>
                         {formatMoney(item.net_units, 2)} adet • Alış: {formatMoney(item.avg_cost, 6)} ₺ → Güncel: {formatMoney(item.current_price, 6)} ₺

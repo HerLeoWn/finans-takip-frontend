@@ -479,7 +479,7 @@ export default function HomeScreen({ navigation, currentUser, onLogout, onRestar
           <Text style={[TYPOGRAPHY.body, { color: colors.textSecondary }]}>Bu görünümde henüz işlem kaydı bulunmuyor.</Text>
         </View>
       ) : (
-        filteredTxs.map((item) => {
+        (showAllTxs ? filteredTxs : filteredTxs.slice(0, 4)).map((item) => {
           const isIncome = item.type === 'income';
           return (
             <View key={item.id} style={[styles.txRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
