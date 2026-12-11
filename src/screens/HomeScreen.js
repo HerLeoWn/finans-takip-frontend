@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 const ReactNativeWidget = (Platform.OS === 'android' && Constants.appOwnership !== 'expo') ? require('react-native-android-widget').default : null;
 import {
@@ -63,6 +64,22 @@ const WEEK_DAYS = [
 export default function HomeScreen({ navigation, currentUser, onLogout, onRestartTour }) {
   const { isDark, colors, toggleTheme } = useTheme();
   const [data, setData] = useState(null);
+  const [hideBalances, setHideBalances] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem('@vexa_hide_balances').then((val) => {
+      if (val === 'true') setHideBalances(true);
+    }).catch(() => {});
+  }, []);
+
+  const toggleHideBalances = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setHideBalances((prev) => {
+      const next = !prev;
+      AsyncStorage.setItem('@vexa_hide_balances', String(next)).catch(() => {});
+      return next;
+    });
+  };
   const [initialLoading, setInitialLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState('Tümü');
@@ -332,32 +349,32 @@ export default function HomeScreen({ navigation, currentUser, onLogout, onRestar
         <View style={styles.walletStrip}>
           <View style={styles.walletCell}>
             <Text style={styles.walletCellLabel}>Banka</Text>
-            <Text style={styles.walletCellVal}>{Number(data?.wallets?.bank || 0).toLocaleString('tr-TR')} ₺</Text>
+            <Text style={styles.walletCellVal}>{hideBalances ? '•••• ₺' : `${Number(data?.wallets?.bank || 0).toLocaleString('tr-TR')} ₺`}</Text>
           </View>
           <View style={styles.walletDivider} />
           <View style={styles.walletCell}>
             <Text style={styles.walletCellLabel}>Nakit</Text>
-            <Text style={styles.walletCellVal}>{Number(data?.wallets?.cash || 0).toLocaleString('tr-TR')} ₺</Text>
+            <Text style={styles.walletCellVal}>{hideBalances ? '•••• ₺' : `${Number(data?.wallets?.cash || 0).toLocaleString('tr-TR')} ₺`}</Text>
           </View>
           <View style={styles.walletDivider} />
           <TouchableOpacity style={styles.walletCell} onPress={() => navigation.navigate('Portföy & Rapor')}>
             <Text style={[styles.walletCellLabel, { color: '#6EE7B7' }]}>Yatırım</Text>
             <Text style={[styles.walletCellVal, { color: '#10B981' }]}>
-              {portfolioVal.toLocaleString('tr-TR', { maximumFractionDigits: 0 })} ₺
+              {hideBalances ? '•••• ₺' : `${portfolioVal.toLocaleString('tr-TR', { maximumFractionDigits: 0 })} ₺`}
             </Text>
           </TouchableOpacity>
           <View style={styles.walletDivider} />
           <View style={styles.walletCell}>
             <Text style={styles.walletCellLabel}>K. Kartı</Text>
             <Text style={[styles.walletCellVal, { color: '#FDA4AF' }]}>
-              {Number(data?.wallets?.cardSpending || 0).toLocaleString('tr-TR')} ₺
+              {hideBalances ? '•••• ₺' : `${Number(data?.wallets?.cardSpending || 0).toLocaleString('tr-TR')} ₺`}
             </Text>
           </View>
         </View>
 
         <TouchableOpacity activeOpacity={0.85} style={styles.monthEndForecastBox} onPress={openSettings}>
           <Text style={styles.forecastLabel}>Ay Sonu Tahmini Eline Geçecek Para</Text>
-          <Text style={styles.forecastValue}>{formatMoney(data?.estimatedMonthEndCash)}</Text>
+          <Text style={styles.forecastValue}>{hideBalances ? '•••••• ₺' : formatMoney(data?.estimatedMonthEndCash)}</Text>
         </TouchableOpacity>
 
         <View style={styles.healthWrap}>
@@ -738,7 +755,7 @@ const styles = StyleSheet.create({
   balanceLabel: { fontSize: 13, fontWeight: '600', marginBottom: 4 },
   portfolioMiniTag: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(16, 185, 129, 0.14)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99 },
   portfolioMiniTagText: { color: '#10B981', fontSize: 10, fontWeight: '700' },
-  balanceValue: { fontSize: 34, fontWeight: '800', letterSpacing: -0.8, marginBottom: 14 },
+  balanceValue: { fontSize: 34, fontWeight: '800', letterSpacing: -0.8, marginBottom: 14, fontVariant: ['tabular-nums'] },
   walletStrip: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: RADIUS.md, paddingVertical: 10, paddingHorizontal: 8, marginBottom: 10 },
   walletCell: { flex: 1, alignItems: 'center' },
   walletDivider: { width: 1, backgroundColor: 'rgba(255,255,255,0.12)' },
