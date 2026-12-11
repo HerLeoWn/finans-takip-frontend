@@ -437,25 +437,73 @@ export default function HomeScreen({ navigation, currentUser, onLogout, onRestar
       </View>
 
       {plan?.nextDebt && (
-        <View
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('Borçlar')}
           style={{
             backgroundColor: colors.surface,
             borderColor: colors.border,
             borderWidth: 1,
             borderRadius: 14,
             paddingHorizontal: 14,
-            paddingVertical: 11,
+            paddingVertical: 12,
             marginBottom: 14,
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 8,
+            justifyContent: 'space-between',
+            gap: 10,
           }}
         >
-          <CalendarClock size={16} color={colors.primary} />
-          <Text numberOfLines={1} style={{ flex: 1, color: colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
-            Sıradaki Ödeme: {plan.nextDebt.title} • {plan.nextDebt.daysLeft} gün kaldı
-          </Text>
-        </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+            <View
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 10,
+                backgroundColor: colors.primarySoft,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <CalendarClock size={17} color={colors.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.4 }}>
+                SIRADAKİ ÖDEME
+              </Text>
+              <Text numberOfLines={2} style={{ color: colors.textPrimary, fontSize: 13, fontWeight: '800', marginTop: 1 }}>
+                {plan.nextDebt.title}
+              </Text>
+            </View>
+          </View>
+
+          <View style={{ alignItems: 'flex-end' }}>
+            {plan.nextDebt.amount ? (
+              <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: '900' }}>
+                {formatMoney(plan.nextDebt.amount)}
+              </Text>
+            ) : null}
+            <View
+              style={{
+                backgroundColor: plan.nextDebt.daysLeft <= 3 ? colors.warningSoft : colors.primarySoft,
+                paddingHorizontal: 8,
+                paddingVertical: 2,
+                borderRadius: 6,
+                marginTop: 2,
+              }}
+            >
+              <Text
+                style={{
+                  color: plan.nextDebt.daysLeft <= 3 ? colors.warning : colors.primary,
+                  fontSize: 10,
+                  fontWeight: '800',
+                }}
+              >
+                {plan.nextDebt.daysLeft === 0 ? 'Bugün' : `${plan.nextDebt.daysLeft} gün kaldı`}
+              </Text>
+            </View>
+          </View>
+        </TouchableOpacity>
       )}
 
       <View style={[styles.chartCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
