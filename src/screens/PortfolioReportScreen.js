@@ -504,7 +504,6 @@ export default function PortfolioReportScreen() {
           </TouchableOpacity>
 
           {tradeFormOpen && (
-{/* Varlık Ekleme Formu */}
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary }]}>1. Varlık Türü ve İşlem Yönü</Text>
 
