@@ -352,10 +352,7 @@ export default function DebtsScreen() {
     ]);
   };
 
-  const activeDebts = debts.filter((d) => !d.is_paid);
-  const totalMonthlyDebt = activeDebts.reduce((acc, d) => acc + Number(d.amount || 0), 0);
-
-    const activeDebts = [...debts.filter((d) => !d.is_paid)].sort((a, b) =>
+  const activeDebts = [...debts.filter((d) => !d.is_paid)].sort((a, b) =>
     toLocalIsoDate(a.due_date).localeCompare(toLocalIsoDate(b.due_date))
   );
   const paidDebts = debts.filter((d) => d.is_paid);
