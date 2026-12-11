@@ -1,8 +1,12 @@
+import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { registerRootComponent } from 'expo';
-import { registerWidgetTaskHandler } from 'react-native-android-widget';
 import App from './App';
-import { widgetTaskHandler } from './src/widget/widgetTaskHandler';
 
 registerRootComponent(App);
-if (Constants.appOwnership !== 'expo') { registerWidgetTaskHandler(widgetTaskHandler); }
+
+if (Platform.OS === 'android' && Constants.appOwnership !== 'expo') {
+  const { registerWidgetTaskHandler } = require('react-native-android-widget');
+  const { widgetTaskHandler } = require('./src/widget/widgetTaskHandler');
+  registerWidgetTaskHandler(widgetTaskHandler);
+}

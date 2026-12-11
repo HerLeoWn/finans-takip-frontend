@@ -12,7 +12,8 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
-import ReactNativeWidget from 'react-native-android-widget';
+import Constants from 'expo-constants';
+const ReactNativeWidget = (Platform.OS === 'android' && Constants.appOwnership !== 'expo') ? require('react-native-android-widget').default : null;
 import {
   SlidersHorizontal,
   ArrowUpRight,
@@ -34,7 +35,7 @@ import {
 import { SPACING, RADIUS, TYPOGRAPHY } from '../theme/theme';
 import { useTheme } from '../theme/ThemeContext';
 import VexaLogo from '../components/VexaLogo';
-import { FinanceWidget } from '../widget/FinanceWidget';
+const FinanceWidget = (Platform.OS === 'android' && Constants.appOwnership !== 'expo') ? require('../widget/FinanceWidget').FinanceWidget : null;
 import BackendPulseLoader from '../components/BackendPulseLoader';
 import {
   getDashboard,
@@ -93,7 +94,7 @@ export default function HomeScreen({ navigation, currentUser, onLogout, onRestar
       const res = await getDashboard();
       setData(res);
       try {
-        if (ReactNativeWidget?.requestWidgetUpdate) {
+        if (Platform.OS === 'android' && Constants.appOwnership !== 'expo' && ReactNativeWidget?.requestWidgetUpdate && FinanceWidget) {
           const totalWorth = Number(res.currentBalance || 0) + Number(res.wallets?.portfolio || 0);
           ReactNativeWidget.requestWidgetUpdate({
             widgetName: 'FinanceWidget',
