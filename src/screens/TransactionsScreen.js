@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ArrowUpRight,
   ArrowDownLeft,
@@ -17,16 +18,17 @@ import {
   Banknote,
   CreditCard,
   CheckCircle2,
+  Scale,
 } from 'lucide-react-native';
 import { SPACING, RADIUS, TYPOGRAPHY } from '../theme/theme';
 import { useTheme } from '../theme/ThemeContext';
-import { addTransaction } from '../services/api';
+import { addTransaction, getFunds, getCachedData } from '../services/api';
 
 const EXPENSE_CATEGORIES = ['Yemek', 'Market', 'Ulaşım', 'Fatura', 'Sigara', 'İvır Zıvır', 'Giyim', 'Diğer'];
 const INCOME_CATEGORIES = ['Maaş', 'Ek Gelir', 'Prim', 'Yatırım Getirisi', 'İade', 'Diğer'];
 
 const ACCOUNTS = [
-  { key: 'Banka', label: 'Banka', Icon: Landmark },
+  { key: 'Banka', label: 'Vadesiz Hesap', Icon: Landmark },
   { key: 'Nakit', label: 'Nakit', Icon: Banknote },
   { key: 'Kredi Kartı', label: 'Kredi Kartı', Icon: CreditCard },
 ];
@@ -40,6 +42,26 @@ export default function TransactionsScreen({ navigation }) {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Alım Gücü Dönüştürücüsü için canlı referans verileri
+  const [referenceAssets, setReferenceAssets] = useState([]);
+  const [monthlyIncome, setMonthlyIncome] = useState(40000);
+
+  useEffect(() => {
+    AsyncStorage.getItem('@vexa_monthly_income').then((v) => {
+      const n = parseFloat(String(v || '').replace(',', '.'));
+      if (n > 0) setMonthlyIncome(n);
+    }).catch(() => {});
+
+    (async () => {
+      const cached = await getCachedData('funds');
+      if (cached?.portfolio) setReferenceAssets(cached.portfolio);
+      try {
+        const res = await getFunds();
+        if (res?.portfolio) setReferenceAssets(res.portfolio);
+      } catch (e) {}
+    })();
+  }, []);
 
   const categories = type === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
 
@@ -76,6 +98,18 @@ export default function TransactionsScreen({ navigation }) {
     }
   };
 
+  const numericAmount = parseFloat(String(amount).replace(',', '.')) || 0;
+  const incomeSharePct = monthlyIncome > 0 ? ((numericAmount / monthlyIncome) * 100).toFixed(1) : '0.0';
+  const workHoursEq = monthlyIncome > 0 ? ((numericAmount / (monthlyIncome / 176))).toFixed(1) : '0.0';
+
+  const validPricedAssets = (referenceAssets || []).filter(
+    (a) => Number(a.current_price || a.avg_price || 0) > 0
+  );
+  const sampleAsset = validPricedAssets[0];
+  const sampleUnits = sampleAsset
+    ? (numericAmount / Number(sampleAsset.current_price || sampleAsset.avg_price)).toFixed(1)
+    : null;
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
@@ -87,7 +121,7 @@ export default function TransactionsScreen({ navigation }) {
     >
       <Text style={[TYPOGRAPHY.caption, { color: colors.textMuted }]}>HIZLI KAYIT</Text>
       <Text style={[TYPOGRAPHY.title, { color: colors.textPrimary, marginBottom: 16 }]}>
-        Gelir / Gider Ekle
+        Gelir / Gider Kaydı
       </Text>
 
       {/* Üst Tür Seçici */}
@@ -116,14 +150,14 @@ export default function TransactionsScreen({ navigation }) {
         >
           <ArrowDownLeft size={17} color={type === 'income' ? '#FFF' : colors.textSecondary} />
           <Text style={{ color: type === 'income' ? '#FFF' : colors.textSecondary, fontWeight: '800', fontSize: 13 }}>
-            Para Girişi (Gelir)
+            Gelir Girişi
           </Text>
         </TouchableOpacity>
       </View>
 
       {/* Ana Form Kartı */}
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Hesap / Cüzdan</Text>
+        <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Kayıt Kanalı</Text>
         <View style={styles.accountRow}>
           {ACCOUNTS.map(({ key, label, Icon }) => {
             const active = accountType === key;
@@ -205,6 +239,30 @@ export default function TransactionsScreen({ navigation }) {
           <Text style={{ color: colors.textMuted, fontSize: 22, fontWeight: '800' }}>₺</Text>
         </View>
 
+        {/* Alım Gücü Farkındalık Dönüştürücüsü */}
+        {type === 'expense' && numericAmount > 0 && (
+          <View
+            style={{
+              backgroundColor: colors.background,
+              borderColor: colors.border,
+              borderWidth: 1,
+              borderRadius: 12,
+              padding: 10,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            <Scale size={16} color={colors.accent} />
+            <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '700', flex: 1, lineHeight: 16 }}>
+              Alım Gücü Karşılığı: Yaklaşık <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>{workHoursEq} saatlik</Text> emeğine (aylık gelirin <Text style={{ color: '#F59E0B', fontWeight: '900' }}>%{incomeSharePct}</Text>'i)
+              {sampleAsset
+                ? ` veya ≈ ${sampleUnits} adet ${String(sampleAsset.fund_code || sampleAsset.code).toUpperCase()} payına denk.`
+                : ' denk.'}
+            </Text>
+          </View>
+        )}
+
         <View style={styles.quickRow}>
           {[50, 100, 250, 500, 1000].map((val) => (
             <TouchableOpacity
@@ -237,7 +295,7 @@ export default function TransactionsScreen({ navigation }) {
           disabled={loading}
         >
           <CheckCircle2 size={18} color="#FFF" />
-          <Text style={styles.saveBtnText}>{loading ? 'Kaydediliyor...' : 'İşlemi Kaydet'}</Text>
+          <Text style={styles.saveBtnText}>{loading ? 'Kaydediliyor...' : 'Kaydı Tamamla'}</Text>
         </TouchableOpacity>
       </View>
     </ScrollView>
