@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,7 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   TrendingUp,
   TrendingDown,
@@ -22,6 +23,9 @@ import {
   PieChart,
   Plus,
   Trash2,
+  Eye,
+  EyeOff,
+  X,
   Pencil,
   Calendar,
   X,
@@ -39,6 +43,8 @@ import {
   deleteFundTransaction,
   syncMarketPrices,
   getPortfolioNews,
+  deletePortfolioAlert,
+  clearPortfolioAlerts,
   updateAssetPrice,
   getGoals,
   addGoal,
@@ -100,6 +106,43 @@ export default function PortfolioReportScreen() {
 
   // Haberler & Hedefler & Raporlar
   const [newsData, setNewsData] = useState({ alerts: [], news: [] });
+  const [dismissedNewsTitles, setDismissedNewsTitles] = useState([]);
+  const [hideBalances, setHideBalances] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem('@vexa_hide_balances').then((v) => {
+      if (v === 'true') setHideBalances(true);
+    }).catch(() => {});
+  }, []);
+
+  const toggleHideBalances = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setHideBalances((prev) => {
+      const next = !prev;
+      AsyncStorage.setItem('@vexa_hide_balances', String(next)).catch(() => {});
+      return next;
+    });
+  };
+
+  const handleDeleteAlert = async (alertId) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setNewsData((prev) => ({
+      ...prev,
+      alerts: (prev.alerts || []).filter((a) => a.id !== alertId),
+    }));
+    await deletePortfolioAlert(alertId).catch(() => {});
+  };
+
+  const handleClearAllAlerts = async () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    setNewsData((prev) => ({ ...prev, alerts: [] }));
+    await clearPortfolioAlerts().catch(() => {});
+  };
+
+  const handleDismissNewsItem = (title) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setDismissedNewsTitles((prev) => [...prev, title]);
+  };
   const [goals, setGoals] = useState([]);
   const [goalTitle, setGoalTitle] = useState('');
   const [goalTarget, setGoalTarget] = useState('');
@@ -394,7 +437,7 @@ export default function PortfolioReportScreen() {
                 Toplam Yatırılan Ana Para:
               </Text>
               <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: '800' }}>
-                {formatMoney(summary?.totalCost)} ₺
+                {hideBalances ? '•••••• ₺' : `${formatMoney(summary?.totalCost)} ₺`}
               </Text>
             </View>
           </View>

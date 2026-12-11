@@ -65,6 +65,7 @@ export const updateDebt = (id, payload) => api.put(`/debts/${id}`, payload).then
 export const deleteDebt = (id) => api.delete(`/debts/${id}`).then(res => res.data);
 export const partialPayDebt = (id, pay_amount) => api.patch(`/debts/${id}/partial-pay`, { pay_amount }).then(res => res.data);
 export const markDebtPaid = (id) => api.patch(`/debts/${id}/pay`).then(res => res.data);
+export const payDebt = markDebtPaid;
 
 export const getFunds = async () => {
   const data = await api.get('/funds').then(res => res.data);
@@ -76,6 +77,8 @@ export const updateFundTransaction = (id, payload) => api.put(`/funds/${id}`, pa
 export const deleteFundTransaction = (id) => api.delete(`/funds/${id}`).then(res => res.data);
 export const syncMarketPrices = () => api.post('/funds/sync').then(res => res.data);
 export const getPortfolioNews = () => api.get('/funds/news').then(res => res.data);
+export const deletePortfolioAlert = (id) => api.delete(`/funds/alerts/${id}`).then(res => res.data);
+export const clearPortfolioAlerts = () => api.delete('/funds/alerts').then(res => res.data);
 export const updateAssetPrice = (fund_code, current_price) => api.post('/funds/price', { fund_code, current_price }).then(res => res.data);
 export const getGoals = () => api.get('/goals').then(res => res.data);
 export const addGoal = (payload) => api.post('/goals', payload).then(res => res.data);
