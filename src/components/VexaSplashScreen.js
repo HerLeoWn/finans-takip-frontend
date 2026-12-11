@@ -1,9 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Animated, StyleSheet, Dimensions, StatusBar, Easing } from 'react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 
 const { width } = Dimensions.get('window');
+const BG_MATCH = '#0C1013';
 
 export default function VexaSplashScreen({ onFinish }) {
   const finishedRef = useRef(false);
@@ -62,7 +64,7 @@ export default function VexaSplashScreen({ onFinish }) {
 
   return (
     <Animated.View style={[styles.container, { opacity: fadeOut }]}>
-      <StatusBar barStyle="light-content" backgroundColor="#0A0D10" />
+      <StatusBar barStyle="light-content" backgroundColor={BG_MATCH} />
 
       <View style={styles.videoWrapper}>
         <VideoView
@@ -72,6 +74,27 @@ export default function VexaSplashScreen({ onFinish }) {
           surfaceType="textureView"
           nativeControls={false}
         />
+
+        {/* Ust ve alt kenar cizgisini tamamen eriten yumusak gecis perdesi */}
+        <Svg
+          pointerEvents="none"
+          width={width}
+          height={width}
+          style={StyleSheet.absoluteFill}
+        >
+          <Defs>
+            <LinearGradient id="topFade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0%" stopColor={BG_MATCH} stopOpacity="1" />
+              <Stop offset="100%" stopColor={BG_MATCH} stopOpacity="0" />
+            </LinearGradient>
+            <LinearGradient id="bottomFade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0%" stopColor={BG_MATCH} stopOpacity="0" />
+              <Stop offset="100%" stopColor={BG_MATCH} stopOpacity="1" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width={width} height={36} fill="url(#topFade)" />
+          <Rect x="0" y={width - 36} width={width} height={36} fill="url(#bottomFade)" />
+        </Svg>
       </View>
     </Animated.View>
   );
@@ -80,7 +103,7 @@ export default function VexaSplashScreen({ onFinish }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0D10',
+    backgroundColor: BG_MATCH,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -90,11 +113,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#0A0D10',
+    backgroundColor: BG_MATCH,
   },
   video: {
     width: width * 1.15,
     height: width * 1.15,
-    backgroundColor: '#0A0D10',
+    backgroundColor: BG_MATCH,
   },
 });
