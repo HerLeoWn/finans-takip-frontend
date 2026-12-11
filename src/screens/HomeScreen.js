@@ -527,7 +527,7 @@ export default function HomeScreen({ navigation, currentUser, onLogout, onRestar
       </View>
 
       {filterCategories.length > 1 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12, flexGrow: 0 }} contentContainerStyle={{ alignItems: "center" }}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {filterCategories.map((cat) => {
               const active = selectedFilter === cat;
@@ -863,7 +863,7 @@ const styles = StyleSheet.create({
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.sm },
   addInlineBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   linkText: { fontSize: 14, fontWeight: '700' },
-  filterChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: RADIUS.full, borderWidth: 1 },
+  filterChip: { height: 30, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
   filterChipText: { fontSize: 12, fontWeight: '600' },
   emptyCard: { padding: SPACING.lg, borderRadius: RADIUS.md, borderWidth: 1 },
   txRow: { flexDirection: 'row', alignItems: 'center', padding: SPACING.md, borderRadius: RADIUS.md, marginBottom: 10, borderWidth: 1 },

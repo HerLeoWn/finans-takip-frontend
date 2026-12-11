@@ -21,7 +21,8 @@ export default function InteractiveDonut({ data = [], totalAmount = 0 }) {
   }
 
   const size = 164;
-  const strokeWidth = 22;
+  const strokeWidth = 19;
+  const sliceGap = data.length > 1 ? 2.5 : 0;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
 
@@ -37,7 +38,8 @@ export default function InteractiveDonut({ data = [], totalAmount = 0 }) {
           <G transform={`rotate(-90 ${size / 2} ${size / 2})`}>
             {data.map((item, idx) => {
               const ratio = item.total / totalAmount;
-              const dash = `${ratio * circumference} ${circumference}`;
+              const segLen = Math.max(ratio * circumference - sliceGap, 1);
+              const dash = `${segLen} ${circumference}`;
               const offset = -cumulative * circumference;
               cumulative += ratio;
               const isSelected = selectedIndex === idx;
@@ -49,11 +51,11 @@ export default function InteractiveDonut({ data = [], totalAmount = 0 }) {
                   cy={size / 2}
                   r={radius}
                   stroke={SLICE_COLORS[idx % SLICE_COLORS.length]}
-                  strokeWidth={isSelected ? strokeWidth + 5 : strokeWidth}
+                  strokeWidth={strokeWidth}
                   strokeDasharray={dash}
                   strokeDashoffset={offset}
                   fill="transparent"
-                  opacity={selectedIndex === null || isSelected ? 1 : 0.35}
+                  opacity={selectedIndex === null || isSelected ? 1 : 0.28}
                 />
               );
             })}
