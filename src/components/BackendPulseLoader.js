@@ -1,18 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Animated, StyleSheet, Easing } from 'react-native';
-import Svg, { Polygon, Defs, LinearGradient, Stop } from 'react-native-svg';
+import { View, Text, Image, Animated, StyleSheet, Easing } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 
 export default function BackendPulseLoader({ statusText = 'Veriler yükleniyor...' }) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const [dynamicHint, setDynamicHint] = useState(statusText);
 
-  const pulseScale = useRef(new Animated.Value(0.94)).current;
-  const ring1Scale = useRef(new Animated.Value(0.75)).current;
-  const ring1Opacity = useRef(new Animated.Value(0.65)).current;
-  const ring2Scale = useRef(new Animated.Value(0.75)).current;
-  const ring2Opacity = useRef(new Animated.Value(0.65)).current;
-  const arrowY = useRef(new Animated.Value(0)).current;
+  const breathScale = useRef(new Animated.Value(0.95)).current;
+  const ringRedScale = useRef(new Animated.Value(0.8)).current;
+  const ringRedOpacity = useRef(new Animated.Value(0.6)).current;
+  const ringGreenScale = useRef(new Animated.Value(0.8)).current;
+  const ringGreenOpacity = useRef(new Animated.Value(0.6)).current;
   const dot1 = useRef(new Animated.Value(0.3)).current;
   const dot2 = useRef(new Animated.Value(0.3)).current;
   const dot3 = useRef(new Animated.Value(0.3)).current;
@@ -20,78 +18,61 @@ export default function BackendPulseLoader({ statusText = 'Veriler yükleniyor..
   useEffect(() => {
     setDynamicHint(statusText);
 
-    const slowTimer1 = setTimeout(() => {
+    const t1 = setTimeout(() => {
       setDynamicHint('Sunucu uyandırılıyor, lütfen bekleyin...');
     }, 2500);
 
-    const slowTimer2 = setTimeout(() => {
+    const t2 = setTimeout(() => {
       setDynamicHint('Bağlantı kuruluyor, neredeyse hazır...');
     }, 6500);
 
-    const logoBreath = Animated.loop(
+    const breathLoop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulseScale, {
-          toValue: 1.05,
-          duration: 850,
+        Animated.timing(breathScale, {
+          toValue: 1.04,
+          duration: 900,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
         }),
-        Animated.timing(pulseScale, {
-          toValue: 0.94,
-          duration: 850,
+        Animated.timing(breathScale, {
+          toValue: 0.95,
+          duration: 900,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
         }),
       ])
     );
 
-    const emeraldFloat = Animated.loop(
-      Animated.sequence([
-        Animated.timing(arrowY, {
-          toValue: -4,
-          duration: 850,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(arrowY, {
-          toValue: 0,
-          duration: 850,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ])
-    );
-
-    const crimsonWave = Animated.loop(
+    const redWave = Animated.loop(
       Animated.parallel([
-        Animated.timing(ring1Scale, {
-          toValue: 1.45,
-          duration: 1700,
+        Animated.timing(ringRedScale, {
+          toValue: 1.38,
+          duration: 1800,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
-        Animated.timing(ring1Opacity, {
+        Animated.timing(ringRedOpacity, {
           toValue: 0,
-          duration: 1700,
+          duration: 1800,
           easing: Easing.out(Easing.quad),
           useNativeDriver: true,
         }),
       ])
     );
 
-    const emeraldWave = Animated.loop(
+    const greenWave = Animated.loop(
       Animated.sequence([
         Animated.delay(550),
         Animated.parallel([
-          Animated.timing(ring2Scale, {
-            toValue: 1.38,
-            duration: 1500,
+          Animated.timing(ringGreenScale, {
+            toValue: 1.3,
+            duration: 1600,
             easing: Easing.out(Easing.cubic),
             useNativeDriver: true,
           }),
-          Animated.timing(ring2Opacity, {
+          Animated.timing(ringGreenOpacity, {
             toValue: 0,
-            duration: 1500,
+            duration: 1600,
             easing: Easing.out(Easing.quad),
             useNativeDriver: true,
           }),
@@ -99,7 +80,7 @@ export default function BackendPulseLoader({ statusText = 'Veriler yükleniyor..
       ])
     );
 
-    const dotsAnim = Animated.loop(
+    const dotsLoop = Animated.loop(
       Animated.stagger(220, [
         Animated.sequence([
           Animated.timing(dot1, { toValue: 1, duration: 350, useNativeDriver: true }),
@@ -116,97 +97,54 @@ export default function BackendPulseLoader({ statusText = 'Veriler yükleniyor..
       ])
     );
 
-    logoBreath.start();
-    emeraldFloat.start();
-    crimsonWave.start();
-    emeraldWave.start();
-    dotsAnim.start();
+    breathLoop.start();
+    redWave.start();
+    greenWave.start();
+    dotsLoop.start();
 
     return () => {
-      clearTimeout(slowTimer1);
-      clearTimeout(slowTimer2);
-      logoBreath.stop();
-      emeraldFloat.stop();
-      crimsonWave.stop();
-      emeraldWave.stop();
-      dotsAnim.stop();
+      clearTimeout(t1);
+      clearTimeout(t2);
+      breathLoop.stop();
+      redWave.stop();
+      greenWave.stop();
+      dotsLoop.stop();
     };
   }, [statusText]);
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={styles.emblemStage}>
-        {/* Kizil Enerji Halkasi */}
+    <View style={[styles.container, { backgroundColor: '#0C0E11' }]}>
+      <View style={styles.stage}>
         <Animated.View
           style={[
-            styles.waveRing,
+            styles.ring,
             {
               borderColor: '#E11D48',
-              opacity: ring1Opacity,
-              transform: [{ scale: ring1Scale }],
+              opacity: ringRedOpacity,
+              transform: [{ scale: ringRedScale }],
             },
           ]}
         />
-        {/* Zumrut Enerji Halkasi */}
         <Animated.View
           style={[
-            styles.waveRing,
+            styles.ring,
             {
               borderColor: '#00B87C',
-              opacity: ring2Opacity,
-              transform: [{ scale: ring2Scale }],
+              opacity: ringGreenOpacity,
+              transform: [{ scale: ringGreenScale }],
             },
           ]}
         />
-
-        {/* Nefes Alan VEXA Faset Logosu */}
-        <Animated.View style={{ transform: [{ scale: pulseScale }] }}>
-          <Svg width={128} height={128} viewBox="0 0 200 200">
-            <Defs>
-              <LinearGradient id="loaderCrimson" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0%" stopColor="#E11D48" />
-                <Stop offset="100%" stopColor="#BE123C" />
-              </LinearGradient>
-              <LinearGradient id="loaderSilver" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0%" stopColor={isDark ? '#FFFFFF' : '#334155'} />
-                <Stop offset="100%" stopColor={isDark ? '#CBD5E1' : '#64748B'} />
-              </LinearGradient>
-            </Defs>
-            <Polygon points="44,54 74,54 102,118 88,148" fill="url(#loaderCrimson)" />
-            <Polygon points="74,54 92,54 106,88 96,108" fill="url(#loaderSilver)" />
-            <Polygon points="96,108 114,74 128,74 104,124" fill={isDark ? '#F8FAFC' : '#1E293B'} />
-            <Polygon points="88,148 102,118 122,102 102,158" fill={isDark ? '#E2E8F0' : '#475569'} />
-            <Polygon points="102,158 122,102 136,102 110,158" fill="#94A3B8" />
-          </Svg>
-        </Animated.View>
-
-        {/* Yukari Suzulen Zumrut Ok */}
-        <Animated.View
-          style={[
-            StyleSheet.absoluteFill,
-            styles.centerOverlay,
-            { transform: [{ scale: pulseScale }, { translateY: arrowY }] },
-          ]}
-        >
-          <Svg width={128} height={128} viewBox="0 0 200 200">
-            <Defs>
-              <LinearGradient id="loaderEmerald" x1="0" y1="1" x2="1" y2="0">
-                <Stop offset="0%" stopColor="#059669" />
-                <Stop offset="60%" stopColor="#00B87C" />
-                <Stop offset="100%" stopColor="#34D399" />
-              </LinearGradient>
-            </Defs>
-            <Polygon
-              points="106,88 126,88 144,58 134,50 166,40 164,74 154,66 132,102 100,102"
-              fill="url(#loaderEmerald)"
-            />
-          </Svg>
+        <Animated.View style={[styles.logoBox, { transform: [{ scale: breathScale }] }]}>
+          <Image
+            source={require('../../assets/icon.png')}
+            style={styles.logoImg}
+            resizeMode="contain"
+          />
         </Animated.View>
       </View>
 
-      {/* Durum Metni ve Bekleme Noktalari */}
-      <Text style={[styles.brandLabel, { color: colors.textPrimary }]}>VEXA</Text>
-      <Text style={[styles.statusLabel, { color: colors.textSecondary }]}>{dynamicHint}</Text>
+      <Text style={[styles.statusText, { color: colors.textSecondary }]}>{dynamicHint}</Text>
 
       <View style={styles.dotsRow}>
         <Animated.View style={[styles.dot, { backgroundColor: '#E11D48', opacity: dot1 }]} />
@@ -224,31 +162,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 28,
   },
-  emblemStage: {
-    width: 150,
-    height: 150,
+  stage: {
+    width: 190,
+    height: 190,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 14,
   },
-  centerOverlay: {
+  ring: {
+    position: 'absolute',
+    width: 155,
+    height: 155,
+    borderRadius: 78,
+    borderWidth: 1.5,
+  },
+  logoBox: {
+    width: 168,
+    height: 168,
+    borderRadius: 28,
+    overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  waveRing: {
-    position: 'absolute',
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    borderWidth: 2,
+  logoImg: {
+    width: 168,
+    height: 168,
   },
-  brandLabel: {
-    fontSize: 18,
-    fontWeight: '900',
-    letterSpacing: 5,
-    marginBottom: 8,
-  },
-  statusLabel: {
+  statusText: {
     fontSize: 13,
     fontWeight: '600',
     textAlign: 'center',
