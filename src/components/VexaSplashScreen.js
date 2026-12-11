@@ -14,7 +14,7 @@ export default function VexaSplashScreen({ onFinish }) {
     finishedRef.current = true;
     Animated.timing(fadeOut, {
       toValue: 0,
-      duration: 320,
+      duration: 300,
       easing: Easing.inOut(Easing.quad),
       useNativeDriver: true,
     }).start(() => {
@@ -43,7 +43,7 @@ export default function VexaSplashScreen({ onFinish }) {
       try {
         player.play();
       } catch (e) {}
-    }, 100);
+    }, 80);
 
     const safetyTimer = setTimeout(finishSafely, 3600);
 
@@ -61,7 +61,7 @@ export default function VexaSplashScreen({ onFinish }) {
   }, [player]);
 
   return (
-    <Animated.View pointerEvents="auto" style={[styles.container, { opacity: fadeOut }]}>
+    <Animated.View style={[styles.container, { opacity: fadeOut }]}>
       <StatusBar barStyle="light-content" backgroundColor="#0A0D10" />
 
       <View style={styles.videoWrapper}>
@@ -69,6 +69,7 @@ export default function VexaSplashScreen({ onFinish }) {
           player={player}
           style={styles.video}
           contentFit="cover"
+          surfaceType="textureView"
           nativeControls={false}
         />
       </View>
@@ -78,12 +79,10 @@ export default function VexaSplashScreen({ onFinish }) {
 
 const styles = StyleSheet.create({
   container: {
-    ...StyleSheet.absoluteFillObject,
+    flex: 1,
     backgroundColor: '#0A0D10',
     justifyContent: 'center',
     alignItems: 'center',
-    zIndex: 9999,
-    elevation: 9999,
   },
   videoWrapper: {
     width: width,
@@ -94,8 +93,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#0A0D10',
   },
   video: {
-    width: width * 1.14,
-    height: width * 1.14,
+    width: width * 1.15,
+    height: width * 1.15,
     backgroundColor: '#0A0D10',
   },
 });

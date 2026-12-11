@@ -112,6 +112,10 @@ export default function App() {
     setShowTour(false);
   };
 
+  if (!splashDone) {
+    return <VexaSplashScreen onFinish={() => setSplashDone(true)} />;
+  }
+
   return (
     <ThemeProvider>
       <SafeAreaProvider>
@@ -131,7 +135,6 @@ export default function App() {
               {showTour && <SpotlightTour userName={user.name || 'Dostum'} onComplete={handleCompleteTour} />}
             </View>
           )}
-          {!splashDone && <VexaSplashScreen onFinish={() => setSplashDone(true)} />}
         </View>
       </SafeAreaProvider>
     </ThemeProvider>
