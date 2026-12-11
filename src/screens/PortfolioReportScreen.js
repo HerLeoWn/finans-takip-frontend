@@ -11,31 +11,27 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import {
   TrendingUp,
-  Award,
-  PieChart,
-  Lock,
-  Calendar,
-  ChevronDown,
-  ChevronUp,
-  Briefcase,
-  Target,
-  Plus,
+  TrendingDown,
   RefreshCw,
+  Newspaper,
+  Target,
+  PieChart,
+  Plus,
   Trash2,
   Pencil,
+  Calendar,
   X,
-  Newspaper,
-  BellRing,
-  ArrowUpRight,
-  ArrowDownRight,
+  Lock,
+  CheckCircle2,
 } from 'lucide-react-native';
 import { SPACING, RADIUS, TYPOGRAPHY } from '../theme/theme';
 import { useTheme } from '../theme/ThemeContext';
-import BackendPulseLoader from '../components/BackendPulseLoader';
-import VaultTransition from '../components/VaultTransition';
+import VexaCalendarPicker from '../components/VexaCalendarPicker';
+import { fetchTefasPriceFromDevice } from '../services/tefasClient';
 import {
   getFunds,
   addFundTransaction,
@@ -52,63 +48,79 @@ import {
   getCachedData,
 } from '../services/api';
 
-const ASSET_CLASSES = ['Fon', 'Hisse', 'Altın', 'Döviz', 'Eurobond', 'VİOP', 'Kripto'];
+const ASSET_TYPES = ['Fon', 'Hisse', 'Altın', 'Döviz', 'Eurobond', 'VİOP', 'Kripto'];
+
+const formatMoney = (val, decimals = 2) => {
+  const num = Number(val || 0);
+  return num.toLocaleString('tr-TR', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+};
+
+const formatDisplayDate = (isoStr) => {
+  if (!isoStr) return 'Tarih Seç';
+  const d = new Date(isoStr);
+  if (isNaN(d.getTime())) return isoStr;
+  return d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+};
 
 export default function PortfolioReportScreen() {
   const { colors } = useTheme();
-  const [tab, setTab] = useState('portfolio');
-  const [fundsData, setFundsData] = useState({ summary: null, portfolio: [], history: [] });
-  const [newsData, setNewsData] = useState({ alerts: [], news: [] });
-  const [goals, setGoals] = useState([]);
-  const [reportData, setReportData] = useState(null);
-  const [reportSubTab, setReportSubTab] = useState('weekly');
-  const [expandedSunday, setExpandedSunday] = useState(null);
+  const insets = useSafeAreaInsets();
+  const [activeTab, setActiveTab] = useState('portfolio');
   const [syncing, setSyncing] = useState(false);
-  const [initialLoading, setInitialLoading] = useState(true);
-  const [showVaultAnim, setShowVaultAnim] = useState(false);
 
+  // Portföy State'leri
+  const [fundsData, setFundsData] = useState({
+    summary: { totalCost: 0, totalCurrentValue: 0, totalPnl: 0, totalPnlPercent: 0 },
+    portfolio: [],
+    history: [],
+  });
   const [assetType, setAssetType] = useState('Fon');
-  const [assetCode, setAssetCode] = useState('');
+  const [fundCode, setFundCode] = useState('');
   const [actionType, setActionType] = useState('buy');
-  const [priceInputMode, setPriceInputMode] = useState('unit');
+  const [calcMode, setCalcMode] = useState('unit'); // 'unit' | 'total'
   const [units, setUnits] = useState('');
   const [priceOrTotalInput, setPriceOrTotalInput] = useState('');
+  const [txDateIso, setTxDateIso] = useState(new Date().toISOString().split('T')[0]);
+  const [calendarOpen, setCalendarOpen] = useState(false);
 
+  // İşlem Düzenleme Modalı
   const [editTx, setEditTx] = useState(null);
-  const [deleteConfirmTx, setDeleteConfirmTx] = useState(null);
   const [editUnits, setEditUnits] = useState('');
   const [editUnitPrice, setEditUnitPrice] = useState('');
 
-  const [priceModalAsset, setPriceModalAsset] = useState(null);
-  const [newPriceInput, setNewPriceInput] = useState('');
+  // Özel Vexa Canlı Fiyat Sonuç Modalı
+  const [syncResultModal, setSyncResultModal] = useState(null);
 
+  // Manuel Fiyat Güncelleme Modalı
+  const [priceModalCode, setPriceModalCode] = useState(null);
+  const [manualPrice, setManualPrice] = useState('');
+
+  // Haberler & Hedefler & Raporlar
+  const [newsData, setNewsData] = useState({ alerts: [], news: [] });
+  const [goals, setGoals] = useState([]);
   const [goalTitle, setGoalTitle] = useState('');
   const [goalTarget, setGoalTarget] = useState('');
-  const [contributeModalGoal, setContributeModalGoal] = useState(null);
-  const [contributeInput, setContributeInput] = useState('');
+  const [report, setReport] = useState(null);
 
   const loadAll = async () => {
-    const cachedFunds = await getCachedData('funds');
-    if (cachedFunds) {
-      setFundsData(cachedFunds);
-      setInitialLoading(false);
-    }
+    const cached = await getCachedData('funds');
+    if (cached) setFundsData(cached);
+
     try {
-      const [f, n, g, r] = await Promise.all([
+      const [fRes, nRes, gRes, rRes] = await Promise.all([
         getFunds(),
-        getPortfolioNews(),
-        getGoals(),
-        getSummaryReport(),
+        getPortfolioNews().catch(() => ({ alerts: [], news: [] })),
+        getGoals().catch(() => []),
+        getSummaryReport().catch(() => null),
       ]);
-      setFundsData(f);
-      setNewsData(n);
-      setGoals(g);
-      setReportData(r);
-    } catch (err) {
-      console.log('Portföy/Haber/Rapor yükleme hatası:', err.message);
-    } finally {
-      setInitialLoading(false);
-    }
+      if (fRes) setFundsData(fRes);
+      if (nRes) setNewsData(nRes);
+      if (gRes) setGoals(gRes);
+      if (rRes) setReport(rRes);
+    } catch (e) {}
   };
 
   useFocusEffect(
@@ -117,70 +129,105 @@ export default function PortfolioReportScreen() {
     }, [])
   );
 
+  // Canlı otomatik hesaplama
   const parsedUnits = parseFloat(String(units).replace(',', '.')) || 0;
   const parsedVal = parseFloat(String(priceOrTotalInput).replace(',', '.')) || 0;
-  const calculatedUnitPrice = priceInputMode === 'unit' ? parsedVal : parsedUnits > 0 ? parsedVal / parsedUnits : 0;
-  const calculatedTotalCost = priceInputMode === 'unit' ? parsedUnits * parsedVal : parsedVal;
+  const computedUnitPrice =
+    calcMode === 'unit' ? parsedVal : parsedUnits > 0 ? parsedVal / parsedUnits : 0;
+  const computedTotalAmount =
+    calcMode === 'unit' ? parsedUnits * parsedVal : parsedVal;
 
-  const handleManualSync = async () => {
+  const handleSyncLive = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setSyncing(true);
     try {
-      const res = await syncMarketPrices();
+      const deviceUpdated = [];
+      const currentPortfolio = fundsData?.portfolio || [];
+      for (const item of currentPortfolio) {
+        if ((item.asset_type || 'Fon') === 'Fon') {
+          const livePrice = await fetchTefasPriceFromDevice(item.fund_code);
+          if (livePrice && livePrice > 0) {
+            await updateAssetPrice(item.fund_code, livePrice);
+            deviceUpdated.push({ code: item.fund_code, price: livePrice });
+          }
+        }
+      }
+
+      const syncRes = await syncMarketPrices().catch(() => ({ updatedCount: 0, updated: [] }));
       await loadAll();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert(
-        'Piyasa Güncellendi',
-        res.updatedCount > 0
-          ? `${res.updatedCount} varlığın güncel fiyatı ve günlük/haftalık değişim oranları çekildi.`
-          : 'Portföyündeki varlıklar kontrol edildi.'
-      );
+
+      const mergedMap = new Map();
+      for (const u of syncRes?.updated || []) mergedMap.set(u.code, u.price);
+      for (const d of deviceUpdated) mergedMap.set(d.code, d.price);
+
+      if (mergedMap.size > 0) {
+        setSyncResultModal({
+          success: true,
+          title: 'Canlı Fiyatlar Güncellendi',
+          subtitle: 'Midas ve piyasa verileri portföyüne işlendi.',
+          items: Array.from(mergedMap.entries()).map(([code, price]) => ({
+            code,
+            price: Number(price),
+          })),
+          fallbackFund: null,
+        });
+      } else {
+        const firstFund = currentPortfolio[0] || null;
+        setSyncResultModal({
+          success: false,
+          title: 'Otomatik Fiyat Alınamadı',
+          subtitle: 'Veri sağlayıcıları şu an yanıt vermedi. Bugünkü güncel birim fiyatı kendin girebilirsin.',
+          items: [],
+          fallbackFund: firstFund,
+        });
+      }
     } catch (err) {
-      Alert.alert('Güncelleme Hatası', err.message);
+      Alert.alert('Bilgi', 'Canlı piyasa verisi şu an güncellenemedi, tekrar deneyin.');
     } finally {
       setSyncing(false);
     }
   };
 
   const handleAddAsset = async () => {
-    if (!assetCode.trim() || parsedUnits <= 0 || calculatedUnitPrice <= 0) {
-      Alert.alert('Eksik Bilgi', 'Varlık kodu, adet ve fiyat/tutar bilgisini eksiksiz girmelisin.');
+    const cleanCode = fundCode.trim().toUpperCase();
+    if (!cleanCode || parsedUnits <= 0 || computedUnitPrice <= 0) {
+      Alert.alert('Eksik Bilgi', 'Varlık kodu, adet ve alış fiyatını doğru girin.');
       return;
     }
+
     try {
-      const todayStr = new Date().toISOString().split('T')[0];
-      const code = assetCode.trim().toUpperCase();
       await addFundTransaction({
         asset_type: assetType,
-        fund_code: code,
-        fund_name: `${code} (${assetType})`,
+        fund_code: cleanCode,
+        fund_name: `${cleanCode} (${assetType})`,
         action_type: actionType,
         units: parsedUnits,
-        unit_price: Number(calculatedUnitPrice.toFixed(6)),
-        transaction_date: todayStr,
+        unit_price: Number(computedUnitPrice.toFixed(6)),
+        transaction_date: txDateIso,
       });
+
+      if (assetType === 'Fon') {
+        const livePrice = await fetchTefasPriceFromDevice(cleanCode);
+        if (livePrice && livePrice > 0) {
+          await updateAssetPrice(cleanCode, livePrice);
+        }
+      }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setAssetCode('');
+      setFundCode('');
       setUnits('');
       setPriceOrTotalInput('');
-      await syncMarketPrices();
+      setCalendarOpen(false);
       await loadAll();
     } catch (err) {
       Alert.alert('Hata', err.message);
     }
   };
 
-  const openEditTxModal = (tx) => {
-    Haptics.selectionAsync();
-    setEditTx(tx);
-    setEditUnits(String(tx.units));
-    setEditUnitPrice(String(tx.unit_price));
-  };
-
   const handleSaveEditTx = async () => {
     const u = parseFloat(String(editUnits).replace(',', '.'));
     const p = parseFloat(String(editUnitPrice).replace(',', '.'));
-    if (!u || u <= 0 || !p || p <= 0) {
+    if (!u || !p || u <= 0 || p <= 0) {
       Alert.alert('Hatalı Değer', 'Geçerli adet ve birim fiyat girin.');
       return;
     }
@@ -200,38 +247,40 @@ export default function PortfolioReportScreen() {
     }
   };
 
-  const confirmDeleteTx = async () => {
-    if (!deleteConfirmTx) return;
+  const handleDeleteTx = (tx) => {
+    Alert.alert('İşlemi Sil', `${tx.fund_code} işlem kaydını silmek istiyor musun?`, [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Sil',
+        style: 'destructive',
+        onPress: async () => {
+          await deleteFundTransaction(tx.id);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          loadAll();
+        },
+      },
+    ]);
+  };
+
+  const handleSaveManualPrice = async () => {
+    const p = parseFloat(String(manualPrice).replace(',', '.'));
+    if (!p || p <= 0) return;
     try {
-      await deleteFundTransaction(deleteConfirmTx.id);
+      await updateAssetPrice(priceModalCode, p);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setDeleteConfirmTx(null);
+      setPriceModalCode(null);
+      setManualPrice('');
       loadAll();
     } catch (err) {
       Alert.alert('Hata', err.message);
     }
   };
 
-  const handleSaveCurrentPrice = async () => {
-    if (!newPriceInput || isNaN(Number(newPriceInput))) return;
+  const handleAddGoal = async () => {
+    const t = parseFloat(String(goalTarget).replace(',', '.'));
+    if (!goalTitle.trim() || !t || t <= 0) return;
     try {
-      await updateAssetPrice(priceModalAsset.fund_code, parseFloat(newPriceInput));
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setPriceModalAsset(null);
-      setNewPriceInput('');
-      loadAll();
-    } catch (err) {
-      Alert.alert('Hata', err.message);
-    }
-  };
-
-  const handleCreateGoal = async () => {
-    if (!goalTitle.trim() || !goalTarget || isNaN(Number(goalTarget))) {
-      Alert.alert('Eksik Bilgi', 'Hedef adı ve hedef tutarını girmelisin.');
-      return;
-    }
-    try {
-      await addGoal({ title: goalTitle.trim(), target_amount: parseFloat(goalTarget), current_amount: 0 });
+      await addGoal({ title: goalTitle.trim(), target_amount: t });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setGoalTitle('');
       setGoalTarget('');
@@ -241,651 +290,727 @@ export default function PortfolioReportScreen() {
     }
   };
 
-  const handleContributeSubmit = async () => {
-    const val = parseFloat(contributeInput);
-    if (!val || val <= 0) return;
-    try {
-      await contributeGoal(contributeModalGoal.id, val);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setContributeModalGoal(null);
-      setContributeInput('');
-      loadAll();
-    } catch (err) {
-      Alert.alert('Hata', err.message);
-    }
-  };
-
-  const handleSelectReportSubTab = (target) => {
-    if (target === 'weekly' && !reportData?.isSunday) {
-      Alert.alert('Pazar Günü Aktifleşir', 'Haftalık özet kutuları yalnızca Pazar günleri incelemeye açılır.');
-      return;
-    }
-    if (target === 'monthly' && !reportData?.isMonthEnd) {
-      Alert.alert(
-        'Ay Sonunda Aktifleşir',
-        `Ay sonu değerlendirme raporu yalnızca ayın son günü (${reportData?.lastDayOfMonth || 30}. gün) aktif olur.`
-      );
-      return;
-    }
-    setReportSubTab(target);
-  };
-
-  const getCodePlaceholder = () => {
-    if (assetType === 'Fon') return 'Fon Kodu (Örn: HVT, NJR)';
-    if (assetType === 'Hisse') return 'Hisse Kodu (Örn: THYAO)';
-    if (assetType === 'Altın') return 'Tür (Örn: GRAM, ÇEYREK)';
-    if (assetType === 'Döviz') return 'Döviz (Örn: USD, EUR)';
-    if (assetType === 'VİOP') return 'Kontrat (Örn: XU030)';
-    return 'Varlık Kodu / Adı';
-  };
-
-  if (initialLoading && !reportData) {
-    return <BackendPulseLoader statusText="TEFAS ve piyasa verileri çekiliyor..." />;
-  }
-
-  const summary = fundsData?.summary;
-  const totalPnlPositive = (summary?.totalPnl || 0) >= 0;
+  const { summary, portfolio, history } = fundsData;
+  const isProfit = (summary?.totalPnl || 0) >= 0;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {showVaultAnim && <VaultTransition onFinish={() => setShowVaultAnim(false)} />}
-      <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
-        <View style={styles.headerRow}>
-          <View>
-            <Text style={[TYPOGRAPHY.caption, { color: colors.textMuted }]}>YATIRIM VE PİYASA TAKİBİ</Text>
-            <Text style={[TYPOGRAPHY.title, { color: colors.textPrimary }]}>Portföy ve Haberler</Text>
-          </View>
-          <TouchableOpacity
-            style={[styles.syncBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
-            onPress={handleManualSync}
-            disabled={syncing}
-          >
-            {syncing ? (
-              <ActivityIndicator size="small" color={colors.primary} />
-            ) : (
-              <>
-                <RefreshCw size={15} color={colors.primary} />
-                <Text style={[styles.syncBtnText, { color: colors.primary }]}>Canlı Çek</Text>
-              </>
-            )}
-          </TouchableOpacity>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={[styles.content, { paddingTop: Math.max(insets.top + 14, 48), paddingBottom: 110 }]}
+      keyboardShouldPersistTaps="handled"
+    >
+      {/* Üst Başlık & Canlı Çek */}
+      <View style={styles.headerRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={[TYPOGRAPHY.caption, { color: colors.textMuted }]}>YATIRIM VE PİYASA TAKİBİ</Text>
+          <Text style={[TYPOGRAPHY.title, { color: colors.textPrimary }]}>Portföy ve Raporlar</Text>
         </View>
+        <TouchableOpacity
+          style={[styles.syncBtn, { backgroundColor: colors.surface, borderColor: colors.primary }]}
+          onPress={handleSyncLive}
+          disabled={syncing}
+        >
+          {syncing ? (
+            <ActivityIndicator size="small" color={colors.primary} />
+          ) : (
+            <RefreshCw size={15} color={colors.primary} />
+          )}
+          <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>
+            {syncing ? 'Çekiliyor...' : 'Canlı Çek'}
+          </Text>
+        </TouchableOpacity>
+      </View>
 
-        <View style={[styles.tabRow, { backgroundColor: colors.surfaceAlt }]}>
-          {[
-            { key: 'portfolio', label: 'Portföy', icon: TrendingUp },
-            { key: 'news', label: 'Haberler', icon: Newspaper },
-            { key: 'goals', label: 'Hedefler', icon: Target },
-            { key: 'reports', label: 'Raporlar', icon: PieChart },
-          ].map((t) => {
-            const IconComp = t.icon;
-            const active = tab === t.key;
-            return (
-              <TouchableOpacity
-                key={t.key}
-                style={[styles.tabBtn, active && { backgroundColor: colors.primary }]}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setTab(t.key);
-                }}
-              >
-                <IconComp size={14} color={active ? '#FFF' : colors.textSecondary} />
-                <Text style={[styles.tabText, { color: active ? '#FFF' : colors.textSecondary }]}>{t.label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        {tab === 'portfolio' && (
-          <>
-            {summary && summary.totalCost > 0 && (
-              <View style={[styles.portfolioHero, { backgroundColor: colors.heroCardBg, borderColor: colors.border, borderWidth: 1 }]}>
-                <Text style={[styles.heroSub, { color: colors.heroSubText }]}>Güncel Portföy Değeri</Text>
-                <Text style={styles.heroVal}>
-                  {Number(summary.totalCurrentValue).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺
-                </Text>
-                <View style={styles.pnlRow}>
-                  <View style={[styles.pnlBadge, { backgroundColor: totalPnlPositive ? colors.accentSoft : colors.warningSoft }]}>
-                    <Text style={[styles.pnlText, { color: totalPnlPositive ? colors.accent : colors.warning }]}>
-                      Alışa Göre: {totalPnlPositive ? '+' : ''}
-                      {Number(summary.totalPnl).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺ (
-                      {totalPnlPositive ? '+' : ''}
-                      {summary.totalPnlPercent.toFixed(2)}%)
-                    </Text>
-                  </View>
-                  <Text style={[styles.costText, { color: colors.heroSubText }]}>
-                    Toplam Maliyet: {Number(summary.totalCost).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ₺
-                  </Text>
-                </View>
-              </View>
-            )}
-
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary }]}>1. Varlık Türü ve İşlem Yönü</Text>
-              <View style={styles.chipRow}>
-                {ASSET_CLASSES.map((cls) => (
-                  <TouchableOpacity
-                    key={cls}
-                    style={[styles.chip, { backgroundColor: assetType === cls ? colors.primary : colors.surfaceAlt }]}
-                    onPress={() => setAssetType(cls)}
-                  >
-                    <Text style={[styles.chipText, { color: assetType === cls ? '#FFF' : colors.textPrimary }]}>{cls}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-
-              <View style={styles.row}>
-                <TextInput
-                  style={[styles.input, { flex: 1, backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
-                  placeholder={getCodePlaceholder()}
-                  placeholderTextColor={colors.textMuted}
-                  value={assetCode}
-                  onChangeText={setAssetCode}
-                  autoCapitalize="characters"
-                />
-                <View style={[styles.buySellWrap, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                  <TouchableOpacity
-                    style={[styles.miniBtn, actionType === 'buy' && { backgroundColor: colors.accent }]}
-                    onPress={() => setActionType('buy')}
-                  >
-                    <Text style={[styles.miniBtnText, { color: actionType === 'buy' ? '#FFF' : colors.textSecondary }]}>Alış</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.miniBtn, actionType === 'sell' && { backgroundColor: colors.warning }]}
-                    onPress={() => setActionType('sell')}
-                  >
-                    <Text style={[styles.miniBtnText, { color: actionType === 'sell' ? '#FFF' : colors.textSecondary }]}>Satış</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary, marginTop: 4 }]}>
-                2. Miktar ve Maliyet Hesaplama Yöntemi
+      {/* 4 Sekmeli Navigasyon */}
+      <View style={[styles.tabBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        {[
+          { key: 'portfolio', label: 'Portföy', Icon: TrendingUp },
+          { key: 'news', label: 'Haberler', Icon: Newspaper },
+          { key: 'goals', label: 'Hedefler', Icon: Target },
+          { key: 'reports', label: 'Raporlar', Icon: PieChart },
+        ].map(({ key, label, Icon }) => {
+          const active = activeTab === key;
+          return (
+            <TouchableOpacity
+              key={key}
+              style={[styles.tabItem, active && { backgroundColor: colors.primary }]}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setActiveTab(key);
+              }}
+            >
+              <Icon size={14} color={active ? '#FFF' : colors.textSecondary} />
+              <Text style={{ color: active ? '#FFF' : colors.textSecondary, fontSize: 11, fontWeight: '700' }}>
+                {label}
               </Text>
-              <View style={[styles.modeSwitchRow, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                <TouchableOpacity
-                  style={[styles.modeBtn, priceInputMode === 'unit' && { backgroundColor: colors.surfaceAlt }]}
-                  onPress={() => setPriceInputMode('unit')}
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {activeTab === 'portfolio' && (
+        <>
+          {/* Toplam Portföy Özeti Kartı */}
+          <View style={[styles.summaryCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <View>
+                <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '600' }}>
+                  Güncel Portföy Değeri
+                </Text>
+                <Text style={{ color: colors.textPrimary, fontSize: 24, fontWeight: '900', marginTop: 2 }}>
+                  {formatMoney(summary?.totalCurrentValue)} ₺
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.pnlBadge,
+                  { backgroundColor: isProfit ? colors.accentSoft : colors.warningSoft },
+                ]}
+              >
+                {isProfit ? (
+                  <TrendingUp size={15} color={colors.accent} />
+                ) : (
+                  <TrendingDown size={15} color={colors.warning} />
+                )}
+                <Text
+                  style={{
+                    color: isProfit ? colors.accent : colors.warning,
+                    fontSize: 12,
+                    fontWeight: '800',
+                  }}
                 >
-                  <Text style={[styles.modeBtnText, { color: priceInputMode === 'unit' ? colors.textPrimary : colors.textMuted }]}>
-                    1 Adet Fiyatını Gir
+                  {isProfit ? '+' : ''}
+                  {formatMoney(summary?.totalPnl)} ₺ (%{formatMoney(summary?.totalPnlPercent)})
+                </Text>
+              </View>
+            </View>
+
+            <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                Toplam Yatırılan Ana Para:
+              </Text>
+              <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: '800' }}>
+                {formatMoney(summary?.totalCost)} ₺
+              </Text>
+            </View>
+          </View>
+
+          {/* Varlık Ekleme Formu */}
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary }]}>1. Varlık Türü ve İşlem Yönü</Text>
+
+            <View style={styles.chipRow}>
+              {ASSET_TYPES.map((t) => (
+                <TouchableOpacity
+                  key={t}
+                  style={[styles.chip, { backgroundColor: assetType === t ? colors.primary : colors.surfaceAlt }]}
+                  onPress={() => setAssetType(t)}
+                >
+                  <Text style={{ color: assetType === t ? '#FFF' : colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
+                    {t}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <View style={styles.row}>
+              <TextInput
+                style={[styles.input, { flex: 1.4, backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
+                placeholder="Fon / Hisse Kodu (Örn: HVT)"
+                placeholderTextColor={colors.textMuted}
+                autoCapitalize="characters"
+                value={fundCode}
+                onChangeText={setFundCode}
+              />
+              <View style={[styles.actionSwitch, { backgroundColor: colors.background }]}>
+                <TouchableOpacity
+                  style={[styles.actionBtn, actionType === 'buy' && { backgroundColor: colors.accent }]}
+                  onPress={() => setActionType('buy')}
+                >
+                  <Text style={{ color: actionType === 'buy' ? '#FFF' : colors.textSecondary, fontWeight: '800', fontSize: 12 }}>
+                    Alış
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.modeBtn, priceInputMode === 'total' && { backgroundColor: colors.surfaceAlt }]}
-                  onPress={() => setPriceInputMode('total')}
+                  style={[styles.actionBtn, actionType === 'sell' && { backgroundColor: colors.warning }]}
+                  onPress={() => setActionType('sell')}
                 >
-                  <Text style={[styles.modeBtnText, { color: priceInputMode === 'total' ? colors.textPrimary : colors.textMuted }]}>
-                    Toplam Tutarı Gir
+                  <Text style={{ color: actionType === 'sell' ? '#FFF' : colors.textSecondary, fontWeight: '800', fontSize: 12 }}>
+                    Satış
                   </Text>
                 </TouchableOpacity>
               </View>
+            </View>
 
-              <View style={styles.row}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.fieldHint, { color: colors.textSecondary }]}>Adet / Lot / Gram</Text>
-                  <TextInput
-                    style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
-                    placeholder="Örn: 200"
-                    placeholderTextColor={colors.textMuted}
-                    keyboardType="numeric"
-                    value={units}
-                    onChangeText={setUnits}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.fieldHint, { color: colors.textSecondary }]}>
-                    {priceInputMode === 'unit' ? '1 Adet Alış Fiyatı (₺)' : 'Toplam Yatırılan (₺)'}
-                  </Text>
-                  <TextInput
-                    style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
-                    placeholder={priceInputMode === 'unit' ? 'Örn: 22.43' : 'Örn: 4486'}
-                    placeholderTextColor={colors.textMuted}
-                    keyboardType="numeric"
-                    value={priceOrTotalInput}
-                    onChangeText={setPriceOrTotalInput}
-                  />
-                </View>
-              </View>
+            <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary, marginTop: 4 }]}>
+              2. Miktar, Fiyat ve Alış Tarihi
+            </Text>
 
-              {parsedUnits > 0 && parsedVal > 0 && (
-                <View style={[styles.previewBox, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                  <Text style={[styles.previewText, { color: colors.textSecondary }]}>
-                    Birim Fiyat: <Text style={{ color: colors.textPrimary, fontWeight: '800' }}>{calculatedUnitPrice.toLocaleString('tr-TR', { maximumFractionDigits: 4 })} ₺</Text>
-                  </Text>
-                  <Text style={[styles.previewText, { color: colors.textSecondary }]}>
-                    Toplam İşlem: <Text style={{ color: colors.primary, fontWeight: '800' }}>{calculatedTotalCost.toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ₺</Text>
-                  </Text>
-                </View>
-              )}
-
-              <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: colors.primary }]} onPress={handleAddAsset}>
-                <Text style={styles.primaryBtnText}>Portföye Kaydet ve Canlı Fiyat Çek</Text>
+            <View style={[styles.modeRow, { backgroundColor: colors.background }]}>
+              <TouchableOpacity
+                style={[styles.modeBtn, calcMode === 'unit' && { backgroundColor: colors.surfaceAlt }]}
+                onPress={() => setCalcMode('unit')}
+              >
+                <Text style={{ color: colors.textPrimary, fontSize: 12, fontWeight: '700' }}>1 Adet Fiyatını Gir</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modeBtn, calcMode === 'total' && { backgroundColor: colors.surfaceAlt }]}
+                onPress={() => setCalcMode('total')}
+              >
+                <Text style={{ color: colors.textPrimary, fontSize: 12, fontWeight: '700' }}>Toplam Tutarı Gir</Text>
               </TouchableOpacity>
             </View>
 
-            <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary, marginBottom: 10 }]}>
-              Varlık Dağılımı ve Günlük Durum
-            </Text>
-            {fundsData.portfolio.length === 0 ? (
-              <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <Text style={[TYPOGRAPHY.body, { color: colors.textSecondary }]}>
-                  Portföyünde henüz kayıtlı yatırım aracı bulunmuyor.
-                </Text>
+            <View style={styles.row}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.miniLabel, { color: colors.textSecondary }]}>Adet / Lot / Gram</Text>
+                <TextInput
+                  style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
+                  placeholder="Örn: 252"
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="decimal-pad"
+                  value={units}
+                  onChangeText={setUnits}
+                />
               </View>
-            ) : (
-              fundsData.portfolio.map((item, index) => {
-                const isGain = item.pnl >= 0;
-                const dailyPct = item.daily_change_pct || 0;
-                const dailyUp = dailyPct >= 0;
-                return (
-                  <View
-                    key={`${item.asset_type}-${item.fund_code}-${index}`}
-                    style={[styles.fundRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
-                  >
-                    <View style={[styles.fundBadge, { backgroundColor: colors.primarySoft }]}>
-                      <Briefcase size={15} color={colors.primary} />
-                      <Text style={[styles.fundCodeText, { color: colors.primary }]}>{item.fund_code}</Text>
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary }]}>
-                          {Number(item.net_units).toLocaleString('tr-TR')} Adet
-                        </Text>
-                        <View style={[styles.typeTag, { backgroundColor: colors.accentSoft }]}>
-                          <Text style={[styles.typeTagText, { color: colors.accent }]}>{item.asset_type || 'Fon'}</Text>
-                        </View>
-                      </View>
-                      <Text style={[styles.subText, { color: colors.textSecondary }]}>
-                        Güncel Değer: {Number(item.current_value).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ₺ (Maliyet: {Number(item.net_invested).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ₺)
-                      </Text>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 }}>
-                        {dailyUp ? <ArrowUpRight size={13} color={colors.accent} /> : <ArrowDownRight size={13} color={colors.warning} />}
-                        <Text style={{ fontSize: 12, fontWeight: '700', color: dailyUp ? colors.accent : colors.warning }}>
-                          Bugün %{Math.abs(dailyPct).toFixed(2)} {dailyUp ? 'değer kazandı' : 'değer kaybetti'}
-                        </Text>
-                      </View>
-                      <Text style={[styles.subText, { color: isGain ? colors.accent : colors.warning, fontWeight: '600' }]}>
-                        Toplam K/Z: {isGain ? '+' : ''}{Number(item.pnl).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ₺ ({isGain ? '+' : ''}{item.pnl_percent.toFixed(1)}%)
-                      </Text>
-                    </View>
-                    <View style={{ gap: 6, alignItems: 'flex-end' }}>
-                      <TouchableOpacity
-                        style={[styles.priceUpdateBtn, { backgroundColor: colors.surfaceAlt }]}
-                        onPress={() => {
-                          setPriceModalAsset(item);
-                          setNewPriceInput(String(item.current_price));
-                        }}
-                      >
-                        <RefreshCw size={13} color={colors.primary} />
-                        <Text style={[styles.priceUpdateText, { color: colors.primary }]}>Fiyat</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.priceUpdateBtn, { backgroundColor: colors.primarySoft }]}
-                        onPress={() => {
-                          const matchingTx = fundsData.history?.find((h) => h.fund_code === item.fund_code);
-                          if (matchingTx) openEditTxModal(matchingTx);
-                        }}
-                      >
-                        <Pencil size={12} color={colors.primary} />
-                        <Text style={[styles.priceUpdateText, { color: colors.primary }]}>Düzenle</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                );
-              })
+              <View style={{ flex: 1.2 }}>
+                <Text style={[styles.miniLabel, { color: colors.textSecondary }]}>
+                  {calcMode === 'unit' ? '1 Adet Alış Fiyatı (₺)' : 'Toplam Yatırılan (₺)'}
+                </Text>
+                <TextInput
+                  style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
+                  placeholder={calcMode === 'unit' ? 'Örn: 5,140203' : 'Örn: 1295,33'}
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="decimal-pad"
+                  value={priceOrTotalInput}
+                  onChangeText={setPriceOrTotalInput}
+                />
+              </View>
+            </View>
+
+            {/* Canlı Otomatik Tutar Önizleme Kutusu */}
+            {parsedUnits > 0 && parsedVal > 0 && (
+              <View style={[styles.liveCalcBox, { backgroundColor: colors.primarySoft, borderColor: colors.primary }]}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: '700' }}>
+                    {calcMode === 'unit' ? 'Otomatik Toplam Yatırılan:' : 'Hesaplanan Birim Fiyat:'}
+                  </Text>
+                  <Text style={{ color: colors.primary, fontSize: 15, fontWeight: '900' }}>
+                    {calcMode === 'unit'
+                      ? `${formatMoney(computedTotalAmount, 2)} ₺`
+                      : `${formatMoney(computedUnitPrice, 6)} ₺`}
+                  </Text>
+                </View>
+              </View>
             )}
 
-            {fundsData.history?.length > 0 && (
-              <>
-                <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary, marginTop: 14, marginBottom: 10 }]}>
-                  Portföy İşlem Geçmişi (Düzenle / Sil)
-                </Text>
-                {fundsData.history.map((tx) => (
-                  <View key={tx.id} style={[styles.historyRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <TouchableOpacity
+              style={[styles.datePickerBtn, { backgroundColor: colors.background, borderColor: colors.border }]}
+              onPress={() => setCalendarOpen(!calendarOpen)}
+            >
+              <Calendar size={15} color={colors.primary} />
+              <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: '700' }}>
+                İşlem Tarihi: {formatDisplayDate(txDateIso)}
+              </Text>
+            </TouchableOpacity>
+
+            {calendarOpen && (
+              <VexaCalendarPicker
+                selectedDateIso={txDateIso}
+                onSelectDate={(iso) => {
+                  setTxDateIso(iso);
+                  setCalendarOpen(false);
+                }}
+              />
+            )}
+
+            <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: colors.primary }]} onPress={handleAddAsset}>
+              <Text style={styles.primaryBtnText}>Portföye Kaydet ve Canlı Fiyat Çek</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Varlık Dağılımı ve Günlük Durum */}
+          <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary, marginBottom: 10 }]}>
+            Varlık Dağılımı ve Günlük Durum
+          </Text>
+
+          {portfolio.length === 0 ? (
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={[TYPOGRAPHY.body, { color: colors.textSecondary }]}>
+                Portföyünde henüz kayıtlı yatırım aracı bulunmuyor. Fon veya hisse kodunu eklediğin an TEFAS ve piyasa verileri otomatik çekilir.
+              </Text>
+            </View>
+          ) : (
+            portfolio.map((item) => {
+              const itemProfit = (item.pnl || 0) >= 0;
+              const buyDateLabel = item.first_buy_formatted || "Alım Tarihi";
+              const daysLabel = item.days_held !== undefined ? item.days_held + " gün" : "";
+              return (
+                <View key={item.fund_code} style={[styles.assetCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
                     <View style={{ flex: 1 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary }]}>{tx.fund_code}</Text>
-                        <View style={[styles.typeTag, { backgroundColor: tx.action_type === 'buy' ? colors.accentSoft : colors.warningSoft }]}>
-                          <Text style={[styles.typeTagText, { color: tx.action_type === 'buy' ? colors.accent : colors.warning }]}>
-                            {tx.action_type === 'buy' ? 'Alış' : 'Satış'}
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                        <Text style={{ color: colors.textPrimary, fontSize: 17, fontWeight: "900" }}>
+                          {item.fund_code}
+                        </Text>
+                        <View style={[styles.typeTag, { backgroundColor: colors.primarySoft }]}>
+                          <Text style={{ color: colors.primary, fontSize: 10, fontWeight: "800" }}>
+                            {item.asset_type}
                           </Text>
                         </View>
+                        {daysLabel !== "" && (
+                          <View style={[styles.typeTag, { backgroundColor: colors.surfaceAlt }]}>
+                            <Text style={{ color: colors.textSecondary, fontSize: 10, fontWeight: "700" }}>
+                              {buyDateLabel} → Bugün ({daysLabel})
+                            </Text>
+                          </View>
+                        )}
                       </View>
-                      <Text style={[styles.subText, { color: colors.textSecondary }]}>
-                        {Number(tx.units).toLocaleString('tr-TR')} adet × {Number(tx.unit_price).toLocaleString('tr-TR', { maximumFractionDigits: 4 })} ₺ ={' '}
-                        <Text style={{ fontWeight: '700', color: colors.textPrimary }}>
-                          {Number(tx.total_amount).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ₺
-                        </Text>
+                      <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 4 }}>
+                        {formatMoney(item.net_units, 2)} adet • Alış: {formatMoney(item.avg_cost, 6)} ₺ → Güncel: {formatMoney(item.current_price, 6)} ₺
                       </Text>
                     </View>
-                    <View style={{ flexDirection: 'row', gap: 8 }}>
-                      <TouchableOpacity style={[styles.iconCircleBtn, { backgroundColor: colors.surfaceAlt }]} onPress={() => openEditTxModal(tx)}>
-                        <Pencil size={14} color={colors.textPrimary} />
-                      </TouchableOpacity>
-                      <TouchableOpacity style={[styles.iconCircleBtn, { backgroundColor: colors.warningSoft }]} onPress={() => setDeleteConfirmTx(tx)}>
-                        <Trash2 size={14} color={colors.warning} />
-                      </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[styles.miniEditPriceBtn, { backgroundColor: colors.surfaceAlt, marginTop: 0 }]}
+                      onPress={() => {
+                        setPriceModalCode(item.fund_code);
+                        setManualPrice(String(item.current_price));
+                      }}
+                    >
+                      <Text style={{ color: colors.textPrimary, fontSize: 10, fontWeight: "700" }}>
+                        Fiyat Güncelle
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      backgroundColor: colors.background,
+                      borderRadius: RADIUS.sm,
+                      padding: 10,
+                      marginTop: 10,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                    }}
+                  >
+                    <View>
+                      <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: "600" }}>Yatırılan</Text>
+                      <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: "800", marginTop: 2 }}>
+                        {formatMoney(item.net_invested)} ₺
+                      </Text>
+                    </View>
+                    <View style={{ alignItems: "center" }}>
+                      <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: "600" }}>Bugüne Kadar Kazanç</Text>
+                      <Text
+                        style={{
+                          color: itemProfit ? colors.accent : colors.warning,
+                          fontSize: 13,
+                          fontWeight: "900",
+                          marginTop: 2,
+                        }}
+                      >
+                        {itemProfit ? "+" : ""}
+                        {formatMoney(item.pnl)} ₺ ({itemProfit ? "+" : ""}%{formatMoney(item.pnl_percent)})
+                      </Text>
+                    </View>
+                    <View style={{ alignItems: "flex-end" }}>
+                      <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: "600" }}>Toplam Güncel</Text>
+                      <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: "900", marginTop: 2 }}>
+                        {formatMoney(item.current_value)} ₺
+                      </Text>
                     </View>
                   </View>
-                ))}
-              </>
-            )}
-          </>
-        )}
-
-        {tab === 'news' && (
-          <>
-            {newsData.alerts?.length > 0 && (
-              <View style={{ marginBottom: 14 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-                  <BellRing size={16} color={colors.warning} />
-                  <Text style={[TYPOGRAPHY.subtitle, { color: colors.warning }]}>Düşüş ve Kâr Alarmları</Text>
                 </View>
-                {newsData.alerts.map((al, i) => (
-                  <View key={i} style={[styles.alertCard, { backgroundColor: colors.warningSoft, borderColor: colors.warning }]}>
-                    <Text style={{ color: colors.warning, fontWeight: '800', fontSize: 13 }}>{al.title}</Text>
-                    <Text style={{ color: colors.textPrimary, fontSize: 12, marginTop: 3 }}>{al.message}</Text>
-                  </View>
-                ))}
-              </View>
-            )}
+              );
+            })
+          )}
 
-            <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary, marginBottom: 10 }]}>
-              Portföyüne Özel Piyasa Haberleri
-            </Text>
-            {newsData.news?.length === 0 ? (
-              <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <Text style={[TYPOGRAPHY.body, { color: colors.textSecondary }]}>Şu an portföyünle ilgili güncel haber akışı bulunmuyor.</Text>
-              </View>
-            ) : (
-              newsData.news?.map((item, idx) => (
-                <View key={idx} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, marginBottom: 10 }]}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '800' }}>{item.code}</Text>
-                    <Text style={{ color: colors.textMuted, fontSize: 11 }}>{item.source}</Text>
+          {/* Geçmiş İşlemler (Düzenle / Sil) */}
+          {history.length > 0 && (
+            <>
+              <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary, marginTop: 12, marginBottom: 10 }]}>
+                Alış / Satış Geçmişi
+              </Text>
+              {history.map((tx) => (
+                <View key={tx.id} style={[styles.historyRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: colors.textPrimary, fontWeight: '800', fontSize: 14 }}>
+                      {tx.fund_code} • {tx.action_type === 'buy' ? 'Alış' : 'Satış'}
+                    </Text>
+                    <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>
+                      {formatMoney(tx.units, 2)} adet × {formatMoney(tx.unit_price, 6)} ₺ = {formatMoney(tx.total_amount)} ₺
+                    </Text>
                   </View>
-                  <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary }]}>{item.title}</Text>
-                  <Text style={[TYPOGRAPHY.body, { color: colors.textSecondary }]}>{item.summary}</Text>
+                  <View style={{ flexDirection: 'row', gap: 12 }}>
+                    <TouchableOpacity
+                      onPress={() => {
+                        setEditTx(tx);
+                        setEditUnits(String(tx.units));
+                        setEditUnitPrice(String(tx.unit_price));
+                      }}
+                    >
+                      <Pencil size={16} color={colors.textSecondary} />
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleDeleteTx(tx)}>
+                      <Trash2 size={16} color={colors.warning} />
+                    </TouchableOpacity>
+                  </View>
                 </View>
-              ))
-            )}
-          </>
-        )}
+              ))}
+            </>
+          )}
+        </>
+      )}
 
-        {tab === 'goals' && (
-          <>
+      {activeTab === 'news' && (
+        <View style={{ gap: 12 }}>
+          <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary }]}>
+            Portföyümdeki Önemli Hareketler
+          </Text>
+          {newsData.alerts?.length === 0 ? (
             <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary }]}>Yeni Birikim Hedefi</Text>
+              <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
+                Şu an olağan dışı günlük veya haftalık fiyat hareketi uyarısı bulunmuyor.
+              </Text>
+            </View>
+          ) : (
+            newsData.alerts.map((al) => (
+              <View key={al.id} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.primary }]}>
+                <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '800' }}>
+                  {al.period_label?.toUpperCase()} HAREKET
+                </Text>
+                <Text style={{ color: colors.textPrimary, fontSize: 15, fontWeight: '800' }}>{al.title}</Text>
+                <Text style={{ color: colors.textSecondary, fontSize: 12 }}>{al.summary}</Text>
+              </View>
+            ))
+          )}
+
+          <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary, marginTop: 6 }]}>
+            Varlıklarıma Özel Piyasa Haberleri
+          </Text>
+          {newsData.news?.length === 0 ? (
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
+                Portföyüne varlık eklediğinde ilgili fon ve hisselerle alakalı güncel piyasa haberleri burada filtrelenerek gösterilir.
+              </Text>
+            </View>
+          ) : (
+            newsData.news.map((n, i) => (
+              <View key={i} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '800' }}>
+                  {n.fund_code} • {n.source} ({n.pubDate})
+                </Text>
+                <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: '700' }}>{n.title}</Text>
+              </View>
+            ))
+          )}
+        </View>
+      )}
+
+      {activeTab === 'goals' && (
+        <View style={{ gap: 12 }}>
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary }]}>Yeni Birikim Hedefi Oluştur</Text>
+            <View style={styles.row}>
               <TextInput
-                style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
-                placeholder="Örn: Acil Durum Fonu, Tatil"
+                style={[styles.input, { flex: 1.4, backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
+                placeholder="Hedef Adı (Örn: Acil Durum)"
                 placeholderTextColor={colors.textMuted}
                 value={goalTitle}
                 onChangeText={setGoalTitle}
               />
               <TextInput
-                style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
-                placeholder="Hedef Tutar (₺)"
+                style={[styles.input, { flex: 1, backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
+                placeholder="Hedef (₺)"
                 placeholderTextColor={colors.textMuted}
                 keyboardType="numeric"
                 value={goalTarget}
                 onChangeText={setGoalTarget}
               />
-              <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: colors.primary }]} onPress={handleCreateGoal}>
-                <Text style={styles.primaryBtnText}>Hedef Oluştur</Text>
-              </TouchableOpacity>
             </View>
+            <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: colors.primary }]} onPress={handleAddGoal}>
+              <Text style={styles.primaryBtnText}>Hedef Kumbarası Ekle</Text>
+            </TouchableOpacity>
+          </View>
 
-            {goals.map((g) => {
-              const cur = parseFloat(g.current_amount || 0);
-              const tgt = parseFloat(g.target_amount || 1);
-              const pct = Math.min(100, Math.round((cur / tgt) * 100));
+          {goals.length === 0 ? (
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
+                Henüz birikim hedefin yok. Kendine özel bir hedef belirleyip ilerlemeni adım adım takip edebilirsin.
+              </Text>
+            </View>
+          ) : (
+            goals.map((g) => {
+              const pct = Math.min(100, Math.round((Number(g.current_amount) / Math.max(1, Number(g.target_amount))) * 100));
               return (
                 <View key={g.id} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary }]}>{g.title}</Text>
-                    <TouchableOpacity onPress={async () => { await deleteGoal(g.id); loadAll(); }}>
+                    <Text style={{ color: colors.textPrimary, fontSize: 15, fontWeight: '800' }}>{g.title}</Text>
+                    <TouchableOpacity onPress={() => deleteGoal(g.id).then(loadAll)}>
                       <Trash2 size={15} color={colors.warning} />
                     </TouchableOpacity>
                   </View>
-                  <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
-                    {cur.toLocaleString('tr-TR')} ₺ / {tgt.toLocaleString('tr-TR')} ₺ (%{pct})
+                  <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                    {formatMoney(g.current_amount)} ₺ / {formatMoney(g.target_amount)} ₺ (%{pct})
                   </Text>
-                  <View style={[styles.progressTrack, { backgroundColor: colors.background }]}>
-                    <View style={[styles.progressFill, { width: `${pct}%`, backgroundColor: colors.accent }]} />
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+                    {[250, 500, 1000].map((addVal) => (
+                      <TouchableOpacity
+                        key={addVal}
+                        style={[styles.chip, { backgroundColor: colors.accentSoft }]}
+                        onPress={() => contributeGoal(g.id, addVal).then(loadAll)}
+                      >
+                        <Text style={{ color: colors.accent, fontSize: 11, fontWeight: '800' }}>+{addVal} ₺ Ekle</Text>
+                      </TouchableOpacity>
+                    ))}
                   </View>
-                  <TouchableOpacity
-                    style={[styles.miniContributeBtn, { backgroundColor: colors.accentSoft }]}
-                    onPress={() => {
-                      setContributeModalGoal(g);
-                      setContributeInput('');
-                    }}
-                  >
-                    <Plus size={14} color={colors.accent} />
-                    <Text style={{ color: colors.accent, fontWeight: '700', fontSize: 12 }}>Kumbaraya Para Ekle</Text>
-                  </TouchableOpacity>
                 </View>
               );
-            })}
-          </>
-        )}
+            })
+          )}
+        </View>
+      )}
 
-        {tab === 'reports' && (
-          <>
-            <View style={styles.row}>
-              <TouchableOpacity
-                style={[styles.card, { flex: 1, backgroundColor: colors.surface, borderColor: reportSubTab === 'weekly' ? colors.primary : colors.border }]}
-                onPress={() => handleSelectReportSubTab('weekly')}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  {reportData?.isSunday ? <Calendar size={15} color={colors.accent} /> : <Lock size={15} color={colors.textMuted} />}
-                  <Text style={{ fontWeight: '800', fontSize: 13, color: colors.textPrimary }}>Pazar Özetleri</Text>
-                </View>
-                <Text style={{ fontSize: 11, color: colors.textSecondary }}>
-                  {reportData?.isSunday ? 'Bugün Açık' : 'Pazar Günü Açılır'}
-                </Text>
-              </TouchableOpacity>
+      {activeTab === 'reports' && (
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Lock size={20} color={colors.primary} />
+            <View style={{ flex: 1 }}>
+              <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary }]}>Rapor Kutuları Zaman Kilitli</Text>
+              <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 3 }}>
+                Haftalık Pazar kutuları yalnızca Pazar günleri, Ay Sonu değerlendirmesi ise ayın {report?.lastDayOfMonth || 31}. günü otomatik olarak erişime açılır.
+              </Text>
+            </View>
+          </View>
+        </View>
+      )}
 
-              <TouchableOpacity
-                style={[styles.card, { flex: 1, backgroundColor: colors.surface, borderColor: reportSubTab === 'monthly' ? colors.primary : colors.border }]}
-                onPress={() => handleSelectReportSubTab('monthly')}
+      {/* Vexa Temalı Canlı Fiyat Güncelleme Sonuç Modalı */}
+      <Modal visible={!!syncResultModal} transparent animationType="fade">
+        <View style={styles.centerModalOverlay}>
+          <View style={[styles.centerModalBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+              <View
+                style={{
+                  width: 42,
+                  height: 42,
+                  borderRadius: 21,
+                  backgroundColor: syncResultModal?.success ? colors.accentSoft : colors.warningSoft,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  {reportData?.isMonthEnd ? <Award size={15} color={colors.accent} /> : <Lock size={15} color={colors.textMuted} />}
-                  <Text style={{ fontWeight: '800', fontSize: 13, color: colors.textPrimary }}>Ay Sonu Karnesi</Text>
-                </View>
-                <Text style={{ fontSize: 11, color: colors.textSecondary }}>
-                  {reportData?.isMonthEnd ? 'Bugün Açık' : 'Ay Sonu Açılır'}
-                </Text>
+                <CheckCircle2 size={22} color={syncResultModal?.success ? colors.accent : colors.warning} />
+              </View>
+              <TouchableOpacity onPress={() => setSyncResultModal(null)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                <X size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
-            {reportSubTab === 'weekly' && !reportData?.isSunday && (
-              <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <Text style={[TYPOGRAPHY.body, { color: colors.textSecondary }]}>
-                  Haftalık değerlendirme kutuları yalnızca Pazar günleri incelemeye açılır.
-                </Text>
+            <Text style={{ color: colors.textPrimary, fontSize: 18, fontWeight: '900' }}>
+              {syncResultModal?.title}
+            </Text>
+            <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 4, lineHeight: 18 }}>
+              {syncResultModal?.subtitle}
+            </Text>
+
+            {syncResultModal?.items?.length > 0 && (
+              <View
+                style={{
+                  backgroundColor: colors.background,
+                  borderRadius: RADIUS.sm,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  padding: 12,
+                  marginTop: 14,
+                  gap: 8,
+                }}
+              >
+                {syncResultModal.items.map((it) => (
+                  <View key={it.code} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent }} />
+                      <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: '800' }}>{it.code}</Text>
+                    </View>
+                    <Text style={{ color: colors.accent, fontSize: 15, fontWeight: '900' }}>
+                      {formatMoney(it.price, 6)} ₺
+                    </Text>
+                  </View>
+                ))}
               </View>
             )}
 
-            {reportSubTab === 'weekly' && reportData?.isSunday &&
-              reportData?.sundaySummaries?.map((s, idx) => (
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
+              {!syncResultModal?.success && syncResultModal?.fallbackFund ? (
+                <>
+                  <TouchableOpacity
+                    style={[styles.primaryBtn, { flex: 1, backgroundColor: colors.surfaceAlt }]}
+                    onPress={() => setSyncResultModal(null)}
+                  >
+                    <Text style={{ color: colors.textPrimary, fontWeight: '800', fontSize: 13 }}>Kapat</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.primaryBtn, { flex: 1.4, backgroundColor: colors.primary }]}
+                    onPress={() => {
+                      const f = syncResultModal.fallbackFund;
+                      setSyncResultModal(null);
+                      setPriceModalCode(f.fund_code);
+                      setManualPrice(String(f.current_price || ''));
+                    }}
+                  >
+                    <Text style={styles.primaryBtnText}>{syncResultModal.fallbackFund.fund_code} Fiyatını Gir</Text>
+                  </TouchableOpacity>
+                </>
+              ) : (
                 <TouchableOpacity
-                  key={idx}
-                  style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
-                  onPress={() => setExpandedSunday(expandedSunday === idx ? null : idx)}
+                  style={[styles.primaryBtn, { flex: 1, backgroundColor: colors.primary }]}
+                  onPress={() => setSyncResultModal(null)}
                 >
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary }]}>{s.label}</Text>
-                    {expandedSunday === idx ? <ChevronUp size={16} color={colors.textSecondary} /> : <ChevronDown size={16} color={colors.textSecondary} />}
-                  </View>
-                  {expandedSunday === idx && (
-                    <Text style={[TYPOGRAPHY.body, { color: colors.textSecondary, marginTop: 6 }]}>
-                      Gelir: {Number(s.income).toLocaleString('tr-TR')} ₺ • Gider: {Number(s.expense).toLocaleString('tr-TR')} ₺
-                    </Text>
-                  )}
+                  <Text style={styles.primaryBtnText}>Tamam</Text>
                 </TouchableOpacity>
-              ))}
-          </>
-        )}
-
-        {/* Silme Onay Modalı */}
-        <Modal visible={!!deleteConfirmTx} transparent animationType="fade">
-          <View style={styles.modalOverlay}>
-            <View style={[styles.modalBox, { backgroundColor: colors.surface }]}>
-              <View style={styles.modalHeader}>
-                <Text style={[TYPOGRAPHY.title, { color: colors.textPrimary }]}>Kaydı Sil</Text>
-                <TouchableOpacity onPress={() => setDeleteConfirmTx(null)}>
-                  <X size={22} color={colors.textSecondary} />
-                </TouchableOpacity>
-              </View>
-              <Text style={[TYPOGRAPHY.body, { color: colors.textSecondary }]}>
-                {deleteConfirmTx?.fund_code} ({Number(deleteConfirmTx?.units || 0).toLocaleString('tr-TR')} adet) işlemini kalıcı olarak silmek istediğine emin misin?
-              </Text>
-              <View style={{ flexDirection: 'row', gap: 10, marginTop: 18, marginBottom: 10 }}>
-                <TouchableOpacity style={[styles.primaryBtn, { flex: 1, backgroundColor: colors.surfaceAlt }]} onPress={() => setDeleteConfirmTx(null)}>
-                  <Text style={[styles.primaryBtnText, { color: colors.textPrimary }]}>Vazgeç</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={[styles.primaryBtn, { flex: 1, backgroundColor: colors.warning }]} onPress={confirmDeleteTx}>
-                  <Text style={styles.primaryBtnText}>Evet, Sil</Text>
-                </TouchableOpacity>
-              </View>
+              )}
             </View>
           </View>
-        </Modal>
+        </View>
+      </Modal>
 
-        {/* Düzenleme Modalı */}
-        <Modal visible={!!editTx} transparent animationType="slide">
-          <View style={styles.modalOverlay}>
-            <View style={[styles.modalBox, { backgroundColor: colors.surface }]}>
-              <View style={styles.modalHeader}>
-                <Text style={[TYPOGRAPHY.title, { color: colors.textPrimary }]}>{editTx?.fund_code} Düzenle</Text>
-                <TouchableOpacity onPress={() => setEditTx(null)}>
-                  <X size={22} color={colors.textSecondary} />
-                </TouchableOpacity>
-              </View>
-              <Text style={[styles.fieldHint, { color: colors.textSecondary }]}>Adet / Lot</Text>
-              <TextInput
-                style={[styles.input, { marginBottom: 10, backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
-                keyboardType="numeric"
-                value={editUnits}
-                onChangeText={setEditUnits}
-              />
-              <Text style={[styles.fieldHint, { color: colors.textSecondary }]}>1 Adet Alış Fiyatı (₺)</Text>
-              <TextInput
-                style={[styles.input, { marginBottom: 14, backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
-                keyboardType="numeric"
-                value={editUnitPrice}
-                onChangeText={setEditUnitPrice}
-              />
-              <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: colors.primary }]} onPress={handleSaveEditTx}>
-                <Text style={styles.primaryBtnText}>Değişiklikleri Kaydet</Text>
+      {/* İşlem Düzenleme Modalı */}
+      <Modal visible={!!editTx} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalBox, { backgroundColor: colors.surface }]}>
+            <View style={styles.modalHeader}>
+              <Text style={[TYPOGRAPHY.title, { color: colors.textPrimary }]}>{editTx?.fund_code} İşlemini Düzenle</Text>
+              <TouchableOpacity onPress={() => setEditTx(null)}>
+                <X size={22} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
+            <Text style={[styles.miniLabel, { color: colors.textSecondary }]}>Adet / Pay</Text>
+            <TextInput
+              style={[styles.input, { marginBottom: 10, backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
+              keyboardType="decimal-pad"
+              value={editUnits}
+              onChangeText={setEditUnits}
+            />
+            <Text style={[styles.miniLabel, { color: colors.textSecondary }]}>1 Adet Alış Fiyatı (₺)</Text>
+            <TextInput
+              style={[styles.input, { marginBottom: 14, backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
+              keyboardType="decimal-pad"
+              value={editUnitPrice}
+              onChangeText={setEditUnitPrice}
+            />
+            <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: colors.primary }]} onPress={handleSaveEditTx}>
+              <Text style={styles.primaryBtnText}>Güncelle</Text>
+            </TouchableOpacity>
           </View>
-        </Modal>
+        </View>
+      </Modal>
 
-        {/* Anlık Fiyat Modalı */}
-        <Modal visible={!!priceModalAsset} transparent animationType="slide">
-          <View style={styles.modalOverlay}>
-            <View style={[styles.modalBox, { backgroundColor: colors.surface }]}>
-              <View style={styles.modalHeader}>
-                <Text style={[TYPOGRAPHY.title, { color: colors.textPrimary }]}>{priceModalAsset?.fund_code} Güncel Fiyat</Text>
-                <TouchableOpacity onPress={() => setPriceModalAsset(null)}>
-                  <X size={22} color={colors.textSecondary} />
-                </TouchableOpacity>
-              </View>
-              <TextInput
-                style={[styles.input, { marginVertical: 12, backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
-                keyboardType="numeric"
-                value={newPriceInput}
-                onChangeText={setNewPriceInput}
-              />
-              <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: colors.primary }]} onPress={handleSaveCurrentPrice}>
-                <Text style={styles.primaryBtnText}>Fiyatı Güncelle</Text>
+      {/* Manuel Güncel Fiyat Modalı */}
+      <Modal visible={!!priceModalCode} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalBox, { backgroundColor: colors.surface }]}>
+            <View style={styles.modalHeader}>
+              <Text style={[TYPOGRAPHY.title, { color: colors.textPrimary }]}>{priceModalCode} Güncel Birim Fiyatı</Text>
+              <TouchableOpacity onPress={() => setPriceModalCode(null)}>
+                <X size={22} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
+            <TextInput
+              style={[styles.input, { marginBottom: 14, fontSize: 18, fontWeight: '800', backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
+              keyboardType="decimal-pad"
+              value={manualPrice}
+              onChangeText={setManualPrice}
+            />
+            <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: colors.primary }]} onPress={handleSaveManualPrice}>
+              <Text style={styles.primaryBtnText}>Fiyatı Kaydet</Text>
+            </TouchableOpacity>
           </View>
-        </Modal>
-
-        {/* Kumbara Katkı Modalı */}
-        <Modal visible={!!contributeModalGoal} transparent animationType="slide">
-          <View style={styles.modalOverlay}>
-            <View style={[styles.modalBox, { backgroundColor: colors.surface }]}>
-              <View style={styles.modalHeader}>
-                <Text style={[TYPOGRAPHY.title, { color: colors.textPrimary }]}>{contributeModalGoal?.title}</Text>
-                <TouchableOpacity onPress={() => setContributeModalGoal(null)}>
-                  <X size={22} color={colors.textSecondary} />
-                </TouchableOpacity>
-              </View>
-              <TextInput
-                style={[styles.input, { marginVertical: 12, backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
-                placeholder="Eklenecek Tutar (₺)"
-                placeholderTextColor={colors.textMuted}
-                keyboardType="numeric"
-                value={contributeInput}
-                onChangeText={setContributeInput}
-              />
-              <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: colors.accent }]} onPress={handleContributeSubmit}>
-                <Text style={styles.primaryBtnText}>Kumbaraya Ekle</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
-      </ScrollView>
-    </View>
+        </View>
+      </Modal>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: SPACING.lg, paddingTop: 52, paddingBottom: 40 },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.lg },
-  syncBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: RADIUS.full, borderWidth: 1 },
-  syncBtnText: { fontSize: 12, fontWeight: '700' },
-  tabRow: { flexDirection: 'row', borderRadius: RADIUS.md, padding: 4, marginBottom: SPACING.md },
-  tabBtn: { flex: 1, flexDirection: 'row', gap: 4, paddingVertical: 10, borderRadius: RADIUS.sm, alignItems: 'center', justifyContent: 'center' },
-  tabText: { fontSize: 11, fontWeight: '700' },
-  portfolioHero: { borderRadius: RADIUS.lg, padding: SPACING.lg, marginBottom: SPACING.md },
-  heroSub: { fontSize: 13, fontWeight: '600' },
-  heroVal: { color: '#FFFFFF', fontSize: 32, fontWeight: '800', marginVertical: 6 },
-  pnlRow: { gap: 6 },
-  pnlBadge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: RADIUS.sm },
-  pnlText: { fontSize: 12, fontWeight: '700' },
-  costText: { fontSize: 12, marginTop: 2 },
-  card: { padding: SPACING.md, borderRadius: RADIUS.md, borderWidth: 1, marginBottom: SPACING.md, gap: 10 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: RADIUS.full },
-  chipText: { fontSize: 12, fontWeight: '700' },
-  row: { flexDirection: 'row', gap: 8 },
+  content: { padding: SPACING.lg },
+  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
+  syncBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+  },
+  tabBar: {
+    flexDirection: 'row',
+    borderRadius: RADIUS.full,
+    padding: 4,
+    borderWidth: 1,
+    marginBottom: 16,
+  },
+  tabItem: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 9,
+    borderRadius: RADIUS.full,
+  },
+  summaryCard: { padding: SPACING.md, borderRadius: RADIUS.md, borderWidth: 1, marginBottom: 14 },
+  pnlBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADIUS.full,
+  },
+  divider: { height: 1, marginVertical: 12 },
+  card: { padding: SPACING.md, borderRadius: RADIUS.md, borderWidth: 1, marginBottom: 14, gap: 10 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  chip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: RADIUS.full },
+  row: { flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
+  miniLabel: { fontSize: 11, fontWeight: '600', marginBottom: 4 },
   input: { borderWidth: 1, borderRadius: RADIUS.sm, padding: 12, fontSize: 14 },
-  buySellWrap: { flexDirection: 'row', borderRadius: RADIUS.sm, borderWidth: 1, padding: 3 },
-  miniBtn: { paddingHorizontal: 12, justifyContent: 'center', borderRadius: RADIUS.sm - 2 },
-  miniBtnText: { fontSize: 12, fontWeight: '700' },
-  modeSwitchRow: { flexDirection: 'row', borderRadius: RADIUS.sm, borderWidth: 1, padding: 3 },
-  modeBtn: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: RADIUS.sm - 2 },
-  modeBtnText: { fontSize: 12, fontWeight: '700' },
-  fieldHint: { fontSize: 11, fontWeight: '600', marginBottom: 4 },
-  previewBox: { flexDirection: 'row', justifyContent: 'space-between', padding: 10, borderRadius: RADIUS.sm, borderWidth: 1 },
-  previewText: { fontSize: 12 },
-  primaryBtn: { paddingVertical: 14, borderRadius: RADIUS.sm, alignItems: 'center' },
-  primaryBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
-  fundRow: { flexDirection: 'row', alignItems: 'center', padding: SPACING.md, borderRadius: RADIUS.md, borderWidth: 1, marginBottom: 10, gap: 12 },
-  fundBadge: { width: 54, height: 54, borderRadius: RADIUS.sm, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  fundCodeText: { fontSize: 12, fontWeight: '800' },
-  typeTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: RADIUS.full },
-  typeTagText: { fontSize: 10, fontWeight: '700' },
-  subText: { fontSize: 12, marginTop: 2 },
-  priceUpdateBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.sm },
-  priceUpdateText: { fontSize: 11, fontWeight: '700' },
-  historyRow: { flexDirection: 'row', alignItems: 'center', padding: SPACING.md, borderRadius: RADIUS.md, borderWidth: 1, marginBottom: 8 },
-  iconCircleBtn: { width: 34, height: 34, borderRadius: RADIUS.full, alignItems: 'center', justifyContent: 'center' },
-  alertCard: { padding: 12, borderRadius: RADIUS.md, borderWidth: 1, marginBottom: 8 },
-  progressTrack: { height: 8, borderRadius: 99, overflow: 'hidden' },
-  progressFill: { height: '100%' },
-  miniContributeBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: RADIUS.sm },
+  actionSwitch: { flex: 1, flexDirection: 'row', borderRadius: RADIUS.sm, padding: 3 },
+  actionBtn: { flex: 1, paddingVertical: 11, borderRadius: RADIUS.sm - 2, alignItems: 'center' },
+  modeRow: { flexDirection: 'row', borderRadius: RADIUS.sm, padding: 3 },
+  modeBtn: { flex: 1, paddingVertical: 9, borderRadius: RADIUS.sm - 2, alignItems: 'center' },
+  liveCalcBox: { padding: 11, borderRadius: RADIUS.sm, borderWidth: 1 },
+  datePickerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: RADIUS.sm,
+    padding: 11,
+  },
+  primaryBtn: { paddingVertical: 14, borderRadius: RADIUS.sm, alignItems: 'center', justifyContent: 'center' },
+  primaryBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },
+  assetCard: { padding: SPACING.md, borderRadius: RADIUS.md, borderWidth: 1, marginBottom: 10 },
+  typeTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99 },
+  miniEditPriceBtn: { marginTop: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 99 },
+  historyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    marginBottom: 8,
+  },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'flex-end' },
-  modalBox: { borderTopLeftRadius: RADIUS.lg, borderTopRightRadius: RADIUS.lg, padding: SPACING.lg },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  centerModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'center', alignItems: 'center', padding: SPACING.lg },
+  centerModalBox: { width: '100%', borderRadius: RADIUS.lg, borderWidth: 1, padding: SPACING.lg },
+  modalBox: { borderTopLeftRadius: RADIUS.lg, borderTopRightRadius: RADIUS.lg, padding: SPACING.lg, paddingBottom: 32 },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
 });

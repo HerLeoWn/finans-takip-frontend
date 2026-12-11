@@ -38,6 +38,7 @@ import { FinanceWidget } from '../widget/FinanceWidget';
 import BackendPulseLoader from '../components/BackendPulseLoader';
 import {
   getDashboard,
+  getDebts,
   getSettings,
   saveSettings,
   addIncomeSource,
@@ -99,8 +100,11 @@ export default function HomeScreen({ navigation, currentUser, onLogout, onRestar
             renderWidget: () => (
               <FinanceWidget
                 balance={totalWorth}
+                bankAndCash={Number(res.currentBalance || 0)}
+                portfolio={Number(res.wallets?.portfolio || 0)}
                 weeklySave={res.smartPlan?.recommendedWeeklySave || 0}
-                message={res.smartPlan?.widgetMessage || 'Vexa kasa verileri güncel.'}
+                nextDebtLabel={res.smartPlan?.nextDebtTitle ? String(res.smartPlan.nextDebtTitle).split(' ')[0] : 'Güncel'}
+                updatedAt="Az önce"
               />
             ),
           });
@@ -445,7 +449,8 @@ export default function HomeScreen({ navigation, currentUser, onLogout, onRestar
               );
             })}
           </View>
-        </ScrollView>
+              <View key="bottomPadVexa" style={{ height: 40 }} />
+    </ScrollView>
       )}
 
       {filteredTxs.length === 0 ? (
@@ -725,9 +730,9 @@ export default function HomeScreen({ navigation, currentUser, onLogout, onRestar
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: SPACING.lg, paddingTop: 52, paddingBottom: 32 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.lg },
-  iconBtn: { width: 44, height: 44, borderRadius: RADIUS.full, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  content: { padding: SPACING.lg, paddingTop: 52, paddingBottom: 155 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: SPACING.md, gap: 6 },
+  iconBtn: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   balanceCard: { borderRadius: RADIUS.lg, padding: SPACING.lg, marginBottom: SPACING.md },
   balanceLabel: { fontSize: 13, fontWeight: '600', marginBottom: 4 },
   portfolioMiniTag: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(16, 185, 129, 0.14)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99 },

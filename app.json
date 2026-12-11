@@ -25,28 +25,44 @@
           "widgets": [
             {
               "name": "FinanceWidget",
-              "label": "VEXA Finans",
+              "label": "VEXA Finans Kokpiti",
+              "minWidth": "250dp",
+              "minHeight": "120dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "description": "Toplam varlık, yatırım portföyü, yaklaşan borç ve haftalık tasarruf hedefi",
+              "updatePeriodMillis": 1800000,
+              "widgetFeatures": "home_screen|keyguard",
+              "resizeMode": "horizontal|vertical"
+            },
+            {
+              "name": "NewsLockWidget",
+              "label": "VEXA Piyasa & Haber Akışı",
               "minWidth": "250dp",
               "minHeight": "110dp",
               "targetCellWidth": 4,
               "targetCellHeight": 2,
-              "description": "Güncel kasa bakiyesi ve haftalık kenara ayrılacak tutar",
-              "updatePeriodMillis": 1800000
+              "description": "Kilit ekranı ve ana ekran için portföy özeti ve güncel piyasa haberleri",
+              "updatePeriodMillis": 1800000,
+              "widgetFeatures": "home_screen|keyguard",
+              "resizeMode": "horizontal|vertical"
             }
           ]
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "extra": {
       "eas": {
-        "projectId": "7502ec58-f4b9-40c3-925f-db5e21e6a2c1"
+        "projectId": "4198d0fa-c072-423b-88ff-d43e8b3b0e39"
       }
     },
     "runtimeVersion": {
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/7502ec58-f4b9-40c3-925f-db5e21e6a2c1"
-    }
+      "url": "https://u.expo.dev/4198d0fa-c072-423b-88ff-d43e8b3b0e39"
+    },
+    "owner": "horleown"
   }
 }

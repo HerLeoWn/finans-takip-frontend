@@ -7,20 +7,29 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2 } from 'lucide-react-native';
+import {
+  ArrowUpRight,
+  ArrowDownLeft,
+  Landmark,
+  Banknote,
+  CreditCard,
+  CheckCircle2,
+} from 'lucide-react-native';
 import { SPACING, RADIUS, TYPOGRAPHY } from '../theme/theme';
 import { useTheme } from '../theme/ThemeContext';
 import { addTransaction } from '../services/api';
 
-const EXPENSE_CATS = ['Yemek', 'Market', 'Ulaşım', 'Fatura', 'Sigara', 'Ivır Zıvır', 'Diğer'];
-const INCOME_CATS = ['Maaş', 'Ek Gelir', 'Yatırım Getirisi', 'Diğer'];
-const ACCOUNTS = ['Banka', 'Nakit', 'Kredi Kartı'];
-const QUICK_AMOUNTS = [50, 100, 250, 500, 1000];
+const EXPENSE_CATEGORIES = ['Yemek', 'Market', 'Ulaşım', 'Fatura', 'Sigara', 'İvır Zıvır', 'Giyim', 'Diğer'];
+const INCOME_CATEGORIES = ['Maaş', 'Ek Gelir', 'Prim', 'Yatırım Getirisi', 'İade', 'Diğer'];
+
+const ACCOUNTS = [
+  { key: 'Banka', label: 'Banka', Icon: Landmark },
+  { key: 'Nakit', label: 'Nakit', Icon: Banknote },
+  { key: 'Kredi Kartı', label: 'Kredi Kartı', Icon: CreditCard },
+];
 
 export default function TransactionsScreen({ navigation }) {
   const { colors } = useTheme();
@@ -29,216 +38,297 @@ export default function TransactionsScreen({ navigation }) {
   const [accountType, setAccountType] = useState('Banka');
   const [category, setCategory] = useState('Yemek');
   const [amount, setAmount] = useState('');
-  const [quantity, setQuantity] = useState('1');
   const [note, setNote] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const categories = type === 'expense' ? EXPENSE_CATS : INCOME_CATS;
+  const categories = type === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
 
-  const handleQuickAdd = (addVal) => {
+  const handleQuickAdd = (val) => {
     Haptics.selectionAsync();
-    const cur = parseFloat(String(amount).replace(',', '.')) || 0;
-    setAmount(String(cur + addVal));
+    const current = parseFloat(String(amount).replace(',', '.')) || 0;
+    setAmount(String(current + val));
   };
 
   const handleSave = async () => {
-    const val = parseFloat(String(amount).replace(',', '.'));
-    if (!val || val <= 0) {
-      Alert.alert('Hatalı Tutar', 'Lütfen geçerli bir tutar girin.');
+    const parsed = parseFloat(String(amount).replace(',', '.'));
+    if (!parsed || parsed <= 0) {
+      Alert.alert('Eksik Bilgi', 'Lütfen geçerli bir tutar girin.');
       return;
     }
 
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setSubmitting(true);
+    setLoading(true);
     try {
-      const res = await addTransaction({
+      await addTransaction({
         type,
         account_type: accountType,
         category,
-        amount: val,
-        quantity: parseInt(quantity, 10) || 1,
+        amount: parsed,
         note: note.trim(),
       });
-
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setAmount('');
-      setQuantity('1');
       setNote('');
-
-      if (res.habitAlert) {
-        Alert.alert('Alışkanlık Limiti Uyarısı', res.habitAlert);
-      } else {
-        navigation.navigate('Özet');
-      }
+      navigation.navigate('Özet');
     } catch (err) {
       Alert.alert('Hata', err.message);
     } finally {
-      setSubmitting(false);
+      setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.background }}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={[
+        styles.content,
+        { paddingTop: Math.max(insets.top + 14, 48), paddingBottom: 135 },
+      ]}
+      keyboardShouldPersistTaps="handled"
     >
-      <ScrollView
-        style={[styles.container, { backgroundColor: colors.background }]}
-        contentContainerStyle={[styles.content, { paddingTop: Math.max(insets.top + 16, 52), paddingBottom: 120 }]}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={[TYPOGRAPHY.caption, { color: colors.textMuted }]}>HIZLI KAYIT</Text>
-        <Text style={[TYPOGRAPHY.title, { color: colors.textPrimary, marginBottom: SPACING.lg }]}>
-          Gelir / Gider Ekle
-        </Text>
+      <Text style={[TYPOGRAPHY.caption, { color: colors.textMuted }]}>HIZLI KAYIT</Text>
+      <Text style={[TYPOGRAPHY.title, { color: colors.textPrimary, marginBottom: 16 }]}>
+        Gelir / Gider Ekle
+      </Text>
 
-        <View style={[styles.typeRow, { backgroundColor: colors.surfaceAlt }]}>
-          <TouchableOpacity
-            style={[styles.typeBtn, type === 'expense' && { backgroundColor: colors.warning }]}
-            onPress={() => {
-              setType('expense');
-              setCategory('Yemek');
-            }}
-          >
-            <ArrowUpRight size={16} color={type === 'expense' ? '#FFF' : colors.textSecondary} />
-            <Text style={[styles.typeText, { color: type === 'expense' ? '#FFF' : colors.textSecondary }]}>
-              Harcama (Gider)
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.typeBtn, type === 'income' && { backgroundColor: colors.accent }]}
-            onPress={() => {
-              setType('income');
-              setCategory('Maaş');
-            }}
-          >
-            <ArrowDownLeft size={16} color={type === 'income' ? '#FFF' : colors.textSecondary} />
-            <Text style={[styles.typeText, { color: type === 'income' ? '#FFF' : colors.textSecondary }]}>
-              Para Girişi (Gelir)
-            </Text>
-          </TouchableOpacity>
-        </View>
+      {/* Üst Tür Seçici */}
+      <View style={[styles.typeSegment, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <TouchableOpacity
+          style={[styles.typeBtn, type === 'expense' && { backgroundColor: colors.primary }]}
+          onPress={() => {
+            Haptics.selectionAsync();
+            setType('expense');
+            setCategory('Yemek');
+          }}
+        >
+          <ArrowUpRight size={17} color={type === 'expense' ? '#FFF' : colors.textSecondary} />
+          <Text style={{ color: type === 'expense' ? '#FFF' : colors.textSecondary, fontWeight: '800', fontSize: 13 }}>
+            Harcama (Gider)
+          </Text>
+        </TouchableOpacity>
 
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Hesap / Cüzdan</Text>
-          <View style={styles.chipRow}>
-            {ACCOUNTS.map((acc) => (
+        <TouchableOpacity
+          style={[styles.typeBtn, type === 'income' && { backgroundColor: colors.accent }]}
+          onPress={() => {
+            Haptics.selectionAsync();
+            setType('income');
+            setCategory('Maaş');
+          }}
+        >
+          <ArrowDownLeft size={17} color={type === 'income' ? '#FFF' : colors.textSecondary} />
+          <Text style={{ color: type === 'income' ? '#FFF' : colors.textSecondary, fontWeight: '800', fontSize: 13 }}>
+            Para Girişi (Gelir)
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Ana Form Kartı */}
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Hesap / Cüzdan</Text>
+        <View style={styles.accountRow}>
+          {ACCOUNTS.map(({ key, label, Icon }) => {
+            const active = accountType === key;
+            return (
               <TouchableOpacity
-                key={acc}
-                style={[styles.chip, { flex: 1, alignItems: 'center', backgroundColor: accountType === acc ? colors.primary : colors.surfaceAlt }]}
-                onPress={() => setAccountType(acc)}
+                key={key}
+                style={[
+                  styles.accountCard,
+                  {
+                    backgroundColor: active ? colors.primarySoft : colors.background,
+                    borderColor: active ? colors.primary : colors.border,
+                  },
+                ]}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setAccountType(key);
+                }}
               >
-                <Text style={{ color: accountType === acc ? '#FFF' : colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
-                  {acc}
+                <Icon size={16} color={active ? colors.primary : colors.textSecondary} />
+                <Text
+                  style={{
+                    color: active ? colors.primary : colors.textPrimary,
+                    fontSize: 12,
+                    fontWeight: '800',
+                    marginTop: 4,
+                  }}
+                >
+                  {label}
                 </Text>
               </TouchableOpacity>
-            ))}
-          </View>
+            );
+          })}
+        </View>
 
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Kategori</Text>
-          <View style={styles.chipRow}>
-            {categories.map((cat) => (
+        <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: 6 }]}>Kategori</Text>
+        <View style={styles.catGrid}>
+          {categories.map((cat) => {
+            const active = category === cat;
+            return (
               <TouchableOpacity
                 key={cat}
-                style={[styles.chip, { backgroundColor: category === cat ? colors.primary : colors.surfaceAlt }]}
-                onPress={() => setCategory(cat)}
+                style={[
+                  styles.catChip,
+                  {
+                    backgroundColor: active ? colors.primary : colors.background,
+                    borderColor: active ? colors.primary : colors.border,
+                  },
+                ]}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setCategory(cat);
+                }}
               >
-                <Text style={{ color: category === cat ? '#FFF' : colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    color: active ? '#FFF' : colors.textPrimary,
+                    fontSize: 12,
+                    fontWeight: '700',
+                  }}
+                >
                   {cat}
                 </Text>
               </TouchableOpacity>
-            ))}
-          </View>
-
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 2 }}>
-              <Text style={[styles.label, { color: colors.textSecondary }]}>Tutar (₺)</Text>
-              <TextInput
-                style={[styles.input, { fontSize: 22, fontWeight: '800', backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
-                placeholder="0,00"
-                placeholderTextColor={colors.textMuted}
-                keyboardType="decimal-pad"
-                value={amount}
-                onChangeText={setAmount}
-              />
-            </View>
-            {type === 'expense' && category === 'Sigara' && (
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>Paket Adedi</Text>
-                <TextInput
-                  style={[styles.input, { fontSize: 18, fontWeight: '700', backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
-                  keyboardType="numeric"
-                  value={quantity}
-                  onChangeText={setQuantity}
-                />
-              </View>
-            )}
-          </View>
-
-          <View style={styles.quickRow}>
-            {QUICK_AMOUNTS.map((q) => (
-              <TouchableOpacity
-                key={q}
-                style={[styles.quickChip, { backgroundColor: colors.background, borderColor: colors.border }]}
-                onPress={() => handleQuickAdd(q)}
-              >
-                <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '800' }}>+{q} ₺</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Kısa Not (İsteğe Bağlı)</Text>
-          <TextInput
-            style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
-            placeholder="İşlem açıklaması ekleyebilirsiniz"
-            placeholderTextColor={colors.textMuted}
-            value={note}
-            onChangeText={setNote}
-          />
-
-          <TouchableOpacity
-            style={[styles.saveBtn, { backgroundColor: type === 'expense' ? colors.primary : colors.accent }]}
-            onPress={handleSave}
-            disabled={submitting}
-          >
-            <CheckCircle2 size={18} color="#FFF" />
-            <Text style={styles.saveText}>{submitting ? 'Kaydediliyor...' : 'İşlemi Kaydet'}</Text>
-          </TouchableOpacity>
+            );
+          })}
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+
+        <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: 6 }]}>Tutar (₺)</Text>
+        <View style={[styles.amountBox, { backgroundColor: colors.background, borderColor: colors.border }]}>
+          <TextInput
+            style={[styles.amountInput, { color: colors.textPrimary }]}
+            placeholder="0,00"
+            placeholderTextColor={colors.textMuted}
+            keyboardType="decimal-pad"
+            value={amount}
+            onChangeText={setAmount}
+          />
+          <Text style={{ color: colors.textMuted, fontSize: 22, fontWeight: '800' }}>₺</Text>
+        </View>
+
+        <View style={styles.quickRow}>
+          {[50, 100, 250, 500, 1000].map((val) => (
+            <TouchableOpacity
+              key={val}
+              style={[styles.quickChip, { backgroundColor: colors.primarySoft }]}
+              onPress={() => handleQuickAdd(val)}
+            >
+              <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '800' }}>+{val} ₺</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: 6 }]}>
+          Kısa Not (İsteğe Bağlı)
+        </Text>
+        <TextInput
+          style={[
+            styles.noteInput,
+            { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary },
+          ]}
+          placeholder="İşlem açıklaması ekleyebilirsiniz"
+          placeholderTextColor={colors.textMuted}
+          value={note}
+          onChangeText={setNote}
+        />
+
+        <TouchableOpacity
+          style={[styles.saveBtn, { backgroundColor: type === 'expense' ? colors.primary : colors.accent }]}
+          onPress={handleSave}
+          disabled={loading}
+        >
+          <CheckCircle2 size={18} color="#FFF" />
+          <Text style={styles.saveBtnText}>{loading ? 'Kaydediliyor...' : 'İşlemi Kaydet'}</Text>
+        </TouchableOpacity>
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: SPACING.lg },
-  typeRow: { flexDirection: 'row', borderRadius: RADIUS.md, padding: 4, marginBottom: SPACING.md },
+  typeSegment: {
+    flexDirection: 'row',
+    borderRadius: RADIUS.full,
+    padding: 4,
+    borderWidth: 1,
+    marginBottom: 16,
+  },
   typeBtn: {
     flex: 1,
     flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
     paddingVertical: 12,
+    borderRadius: RADIUS.full,
+  },
+  card: {
+    padding: SPACING.md,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    gap: 10,
+  },
+  sectionLabel: { fontSize: 12, fontWeight: '700' },
+  accountRow: { flexDirection: 'row', gap: 8 },
+  accountCard: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
     borderRadius: RADIUS.sm,
+    borderWidth: 1,
+  },
+  catGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  catChip: {
+    width: '23%',
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  typeText: { fontSize: 13, fontWeight: '700' },
-  card: { padding: SPACING.md, borderRadius: RADIUS.md, borderWidth: 1, gap: 10 },
-  label: { fontSize: 12, fontWeight: '600', marginTop: 4 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: RADIUS.full },
-  input: { borderWidth: 1, borderRadius: RADIUS.sm, padding: 13, fontSize: 15 },
+  amountBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  amountInput: {
+    flex: 1,
+    fontSize: 30,
+    fontWeight: '900',
+    paddingVertical: 6,
+  },
   quickRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
-  quickChip: { flex: 1, paddingVertical: 7, borderRadius: RADIUS.full, borderWidth: 1, alignItems: 'center' },
+  quickChip: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: RADIUS.full,
+    alignItems: 'center',
+  },
+  noteInput: {
+    borderWidth: 1,
+    borderRadius: RADIUS.sm,
+    padding: 13,
+    fontSize: 14,
+  },
   saveBtn: {
     flexDirection: 'row',
-    gap: 8,
-    paddingVertical: 15,
-    borderRadius: RADIUS.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 10,
+    gap: 8,
+    paddingVertical: 15,
+    borderRadius: RADIUS.sm,
+    marginTop: 6,
   },
-  saveText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  saveBtnText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
 });
