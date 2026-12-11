@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import React, { useState, useCallback } from 'react';
 import {
   Plus,
