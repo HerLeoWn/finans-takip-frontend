@@ -1,3 +1,5 @@
+import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native';
 import React, { useState, useCallback } from 'react';
 import {
