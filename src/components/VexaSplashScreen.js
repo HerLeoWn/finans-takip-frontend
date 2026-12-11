@@ -4,7 +4,6 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import * as Haptics from 'expo-haptics';
 
 const { width } = Dimensions.get('window');
-const VIDEO_SIZE = Math.min(width * 0.94, 420);
 
 export default function VexaSplashScreen({ onFinish }) {
   const finishedRef = useRef(false);
@@ -30,30 +29,27 @@ export default function VexaSplashScreen({ onFinish }) {
   });
 
   useEffect(() => {
-    // Video hazir oldugu anda (readyToPlay) Android'de kesin olarak oynatmayi baslat
     const statusSub = player.addListener('statusChange', ({ status }) => {
       if (status === 'readyToPlay') {
         player.play();
       }
     });
 
-    // Video bitince yumusakca kapat
     const endSub = player.addListener('playToEnd', () => {
       finishSafely();
     });
 
-    // Ilk render sonrasi garanti baslatma ve guvenlik zamanlayicisi
     const kickTimer = setTimeout(() => {
       try {
         player.play();
       } catch (e) {}
-    }, 120);
+    }, 100);
 
-    const safetyTimer = setTimeout(finishSafely, 3800);
+    const safetyTimer = setTimeout(finishSafely, 3600);
 
     const hapticTimer = setTimeout(() => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    }, 2100);
+    }, 2000);
 
     return () => {
       statusSub.remove();
@@ -66,19 +62,15 @@ export default function VexaSplashScreen({ onFinish }) {
 
   return (
     <Animated.View pointerEvents="auto" style={[styles.container, { opacity: fadeOut }]}>
-      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+      <StatusBar barStyle="light-content" backgroundColor="#0A0D10" />
 
-      <View style={styles.videoFrame}>
+      <View style={styles.videoWrapper}>
         <VideoView
           player={player}
           style={styles.video}
-          contentFit="contain"
+          contentFit="cover"
           nativeControls={false}
         />
-
-        {/* Saf siyah (#000000) filigran maskeleri - video zeminiyle sifir renk farki */}
-        <View pointerEvents="none" style={styles.topLeftMask} />
-        <View pointerEvents="none" style={styles.bottomRightMask} />
       </View>
     </Animated.View>
   );
@@ -87,39 +79,23 @@ export default function VexaSplashScreen({ onFinish }) {
 const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#000000',
+    backgroundColor: '#0A0D10',
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 9999,
     elevation: 9999,
   },
-  videoFrame: {
-    width: VIDEO_SIZE,
-    height: VIDEO_SIZE,
-    backgroundColor: '#000000',
+  videoWrapper: {
+    width: width,
+    height: width,
+    overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
-    overflow: 'hidden',
+    backgroundColor: '#0A0D10',
   },
   video: {
-    width: VIDEO_SIZE,
-    height: VIDEO_SIZE,
-    backgroundColor: '#000000',
-  },
-  topLeftMask: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: 68,
-    height: 54,
-    backgroundColor: '#000000',
-  },
-  bottomRightMask: {
-    position: 'absolute',
-    bottom: 0,
-    right: 0,
-    width: 150,
-    height: 48,
-    backgroundColor: '#000000',
+    width: width * 1.14,
+    height: width * 1.14,
+    backgroundColor: '#0A0D10',
   },
 });
