@@ -1,4 +1,3 @@
-import VexaBrandMark from '../components/VexaBrandMark';
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
@@ -15,8 +14,8 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
-const ReactNativeWidget = (Platform.OS === 'android' && Constants.appOwnership !== 'expo') ? require('react-native-android-widget').default : null;
+import Constants, { ExecutionEnvironment } from 'expo-constants';
+const ReactNativeWidget = (Platform.OS === 'android' && (Constants.executionEnvironment !== ExecutionEnvironment.StoreClient && Constants.appOwnership !== 'expo')) ? require('react-native-android-widget').default : null;
 import {
   SlidersHorizontal,
   ArrowUpRight,
@@ -40,7 +39,7 @@ import {
 import { SPACING, RADIUS, TYPOGRAPHY } from '../theme/theme';
 import { useTheme } from '../theme/ThemeContext';
 import VexaLogo from '../components/VexaLogo';
-const FinanceWidget = (Platform.OS === 'android' && Constants.appOwnership !== 'expo') ? require('../widget/FinanceWidget').FinanceWidget : null;
+const FinanceWidget = (Platform.OS === 'android' && (Constants.executionEnvironment !== ExecutionEnvironment.StoreClient && Constants.appOwnership !== 'expo')) ? require('../widget/FinanceWidget').FinanceWidget : null;
 import BackendPulseLoader from '../components/BackendPulseLoader';
 import {
   getDashboard,
@@ -115,7 +114,7 @@ export default function HomeScreen({ navigation, currentUser, onLogout, onRestar
       const res = await getDashboard();
       setData(res);
       try {
-        if (Platform.OS === 'android' && Constants.appOwnership !== 'expo' && ReactNativeWidget?.requestWidgetUpdate && FinanceWidget) {
+        if (Platform.OS === 'android' && (Constants.executionEnvironment !== ExecutionEnvironment.StoreClient && Constants.appOwnership !== 'expo') && ReactNativeWidget?.requestWidgetUpdate && FinanceWidget) {
           const totalWorth = Number(res.currentBalance || 0) + Number(res.wallets?.portfolio || 0);
           ReactNativeWidget.requestWidgetUpdate({
             widgetName: 'FinanceWidget',

@@ -1,35 +1,49 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import Svg, { Rect, Circle, Path } from 'react-native-svg';
+import { View } from 'react-native';
+import Svg, { Polygon, Defs, LinearGradient, Stop } from 'react-native-svg';
 
-export default function VexaLogo({ size = 76, showWordmark = true }) {
+export default function VexaLogo({ size = 36 }) {
   return (
-    <View style={styles.wrap}>
-      <Svg width={size} height={size} viewBox="0 0 120 120">
-        <Rect x="24" y="16" width="72" height="88" rx="14" fill="#E11D48" />
-        <Path
-          d="M36 16 H84 C91 16 96 21 96 28 V28 H36 C31 28 28 25 28 22 C28 18.5 31 16 36 16 Z"
-          fill="#0C0E11"
+    <View
+      style={{
+        width: size + 8,
+        height: size + 8,
+        borderRadius: 12,
+        backgroundColor: '#14181E',
+        borderWidth: 1,
+        borderColor: '#252B36',
+        justifyContent: 'center',
+        alignItems: 'center',
+      }}
+    >
+      <Svg width={size} height={size} viewBox="36 34 136 130">
+        <Defs>
+          <LinearGradient id="vLogoCrimson" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0%" stopColor="#F43F5E" />
+            <Stop offset="100%" stopColor="#BE123C" />
+          </LinearGradient>
+          <LinearGradient id="vLogoSilver" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0%" stopColor="#FFFFFF" />
+            <Stop offset="100%" stopColor="#CBD5E1" />
+          </LinearGradient>
+          <LinearGradient id="vLogoEmerald" x1="0" y1="1" x2="1" y2="0">
+            <Stop offset="0%" stopColor="#059669" />
+            <Stop offset="55%" stopColor="#00B87C" />
+            <Stop offset="100%" stopColor="#34D399" />
+          </LinearGradient>
+        </Defs>
+        <Polygon points="44,54 74,54 102,118 88,148" fill="url(#vLogoCrimson)" />
+        <Polygon points="44,54 58,54 94,134 88,148" fill="#FB7185" opacity="0.45" />
+        <Polygon points="74,54 92,54 106,88 96,108" fill="url(#vLogoSilver)" />
+        <Polygon points="96,108 114,74 128,74 104,124" fill="#F8FAFC" />
+        <Polygon points="88,148 102,118 122,102 102,158" fill="#E2E8F0" />
+        <Polygon points="102,158 122,102 136,102 110,158" fill="#94A3B8" />
+        <Polygon
+          points="106,88 126,88 144,58 134,50 166,40 164,74 154,66 132,102 100,102"
+          fill="url(#vLogoEmerald)"
         />
-        <Rect x="36" y="16" width="5" height="88" fill="#0C0E11" />
-        <Circle cx="65" cy="62" r="21" fill="#14181E" />
-        <Circle cx="65" cy="62" r="15" stroke="#E11D48" strokeWidth="2.5" fill="none" />
-        <Circle cx="65" cy="59" r="3.8" fill="#E11D48" />
-        <Path d="M63 61 L67 61 L68.5 70 L61.5 70 Z" fill="#E11D48" />
+        <Polygon points="144,58 134,50 166,40 150,62" fill="#6EE7B7" opacity="0.65" />
       </Svg>
-      {showWordmark && <Text style={styles.wordmark}>Vexa</Text>}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', justifyContent: 'center' },
-  wordmark: {
-    color: '#E11D48',
-    fontSize: 38,
-    fontWeight: '800',
-    fontStyle: 'italic',
-    letterSpacing: 1,
-    marginTop: 6,
-  },
-});
