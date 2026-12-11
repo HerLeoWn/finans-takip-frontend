@@ -14,7 +14,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0D0F12"
+        "backgroundColor": "#0B0D11"
       },
       "package": "com.mesut.vexa"
     },
@@ -46,7 +46,8 @@
             }
           ]
         }
-      ]
+      ],
+      "expo-splash-screen"
     ],
     "extra": {
       "eas": {
@@ -57,6 +58,12 @@
     "updates": {
       "url": "https://u.expo.dev/4198d0fa-c072-423b-88ff-d43e8b3b0e39"
     },
-    "owner": "horleown"
+    "owner": "horleown",
+    "backgroundColor": "#0B0D11",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0B0D11"
+    }
   }
 }

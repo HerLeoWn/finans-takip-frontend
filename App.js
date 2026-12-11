@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -15,10 +16,12 @@ import AuthScreen from './src/screens/AuthScreen';
 import SpotlightTour from './src/components/SpotlightTour';
 import BackendPulseLoader from './src/components/BackendPulseLoader';
 import VexaSystemOverlays from './src/components/VexaSystemOverlays';
-import AnimatedSplash from './src/components/AnimatedSplash';
+import VexaSplashScreen from './src/components/VexaSplashScreen';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { setApiUserId } from './src/services/api';
 import { registerForPushNotificationsAsync } from './src/services/notifications';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const Tab = createBottomTabNavigator();
 
@@ -69,6 +72,7 @@ export default function App() {
   const [showTour, setShowTour] = useState(false);
 
   useEffect(() => {
+    SplashScreen.hideAsync().catch(() => {});
     const restoreSession = async () => {
       try {
         const saved = await AsyncStorage.getItem('vexa_user');
@@ -111,7 +115,7 @@ export default function App() {
   return (
     <ThemeProvider>
       <SafeAreaProvider>
-        <View style={{ flex: 1, backgroundColor: '#0C0E11' }}>
+        <View style={{ flex: 1, backgroundColor: '#0B0D11' }}>
           {booting ? (
             <>
               <BackendPulseLoader statusText="Vexa oturumu doğrulanıyor..." />
@@ -127,7 +131,7 @@ export default function App() {
               {showTour && <SpotlightTour userName={user.name || 'Dostum'} onComplete={handleCompleteTour} />}
             </View>
           )}
-          {!splashDone && <AnimatedSplash onFinish={() => setSplashDone(true)} />}
+          {!splashDone && <VexaSplashScreen onFinish={() => setSplashDone(true)} />}
         </View>
       </SafeAreaProvider>
     </ThemeProvider>
