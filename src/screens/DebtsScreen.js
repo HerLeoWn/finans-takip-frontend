@@ -1,5 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import {
+  Repeat,
+  AlertTriangle,
   View,
   Text,
   StyleSheet,
@@ -22,7 +24,7 @@ import {
   X,
   Layers,
   CreditCard,
-} from 'lucide-react-native';
+} } from 'lucide-react-native';
 import { SPACING, RADIUS, TYPOGRAPHY } from '../theme/theme';
 import { useTheme } from '../theme/ThemeContext';
 import VexaCalendarPicker from '../components/VexaCalendarPicker';
