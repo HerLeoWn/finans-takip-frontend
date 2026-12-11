@@ -32,6 +32,8 @@ import {
   LogOut,
   TrendingUp,
   HelpCircle,
+  Eye,
+  EyeOff,
 } from 'lucide-react-native';
 import { SPACING, RADIUS, TYPOGRAPHY } from '../theme/theme';
 import { useTheme } from '../theme/ThemeContext';
@@ -367,7 +369,7 @@ export default function HomeScreen({ navigation, currentUser, onLogout, onRestar
           <View style={styles.walletCell}>
             <Text style={styles.walletCellLabel}>K. Kartı</Text>
             <Text style={[styles.walletCellVal, { color: '#FDA4AF' }]}>
-              {hideBalances ? '•••• ₺' : `${Number(data?.wallets?.cardSpending || 0).toLocaleString('tr-TR')} ₺`}
+              {hideBalances ? '•••• ₺' : `${hideBalances ? '•••• ₺' : `${Number(data?.wallets?.cardSpending || 0).toLocaleString('tr-TR')} ₺`}`}
             </Text>
           </View>
         </View>
