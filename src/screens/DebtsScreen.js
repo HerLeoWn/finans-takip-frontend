@@ -1,21 +1,5 @@
 import React, { useState, useCallback } from 'react';
 import {
-  Repeat,
-  AlertTriangle,
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Modal,
-  Alert,
-} from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import {
   Plus,
   Calendar,
   Pencil,
@@ -24,7 +8,9 @@ import {
   X,
   Layers,
   CreditCard,
-} } from 'lucide-react-native';
+  Repeat,
+  AlertTriangle,
+} from 'lucide-react-native';
 import { SPACING, RADIUS, TYPOGRAPHY } from '../theme/theme';
 import { useTheme } from '../theme/ThemeContext';
 import VexaCalendarPicker from '../components/VexaCalendarPicker';
