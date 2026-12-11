@@ -1,12 +1,12 @@
 import React from 'react';
 import { View, Image } from 'react-native';
 
-export default function VexaLogo({ size = 38 }) {
+export default function VexaLogo({ size = 40 }) {
   return (
     <View
       style={{
-        width: size + 6,
-        height: size + 6,
+        width: size + 4,
+        height: size + 4,
         borderRadius: 12,
         backgroundColor: '#0C0E11',
         borderWidth: 1,
@@ -18,12 +18,8 @@ export default function VexaLogo({ size = 38 }) {
     >
       <Image
         source={require('../../assets/icon.png')}
-        style={{
-          width: (size + 6) * 1.95,
-          height: (size + 6) * 1.95,
-          transform: [{ translateY: (size + 6) * 0.16 }],
-        }}
-        resizeMode="cover"
+        style={{ width: size, height: size }}
+        resizeMode="contain"
       />
     </View>
   );
