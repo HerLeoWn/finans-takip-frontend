@@ -75,6 +75,7 @@ export default function PortfolioReportScreen() {
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState('portfolio');
   const [storyIndex, setStoryIndex] = useState(0);
+  const [tradeFormOpen, setTradeFormOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
   // Portföy State'leri
@@ -511,7 +512,7 @@ export default function PortfolioReportScreen() {
                 ) : liveFundPreview ? (
                   <View>
                     <Text numberOfLines={1} style={{ color: colors.accent, fontSize: 11, fontWeight: '800' }}>
-                      ✓ {liveFundPreview.category} ({liveFundPreview.source})
+                      {liveFundPreview.category} ({liveFundPreview.source})
                     </Text>
                     <Text numberOfLines={1} style={{ color: colors.textSecondary, fontSize: 10, marginTop: 2 }}>
                       {liveFundPreview.title}{liveFundPreview.price ? ' • Son Fiyat: ' + formatMoney(liveFundPreview.price, 4) + ' ₺' : ''}
