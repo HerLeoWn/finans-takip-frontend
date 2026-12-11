@@ -12,6 +12,7 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Plus,
   Calendar,
@@ -52,6 +53,77 @@ export default function DebtsScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [debts, setDebts] = useState([]);
+  const [activeSubTab, setActiveSubTab] = useState('calendar'); // 'calendar' | 'subscriptions'
+  const [debtFilter, setDebtFilter] = useState('all'); // 'all' | 'card' | 'installment' | 'fixed'
+  const [monthlyIncome, setMonthlyIncome] = useState('40000');
+  const [editingIncome, setEditingIncome] = useState(false);
+
+  // Gizli Abonelik Radari State'leri
+  const [subscriptions, setSubscriptions] = useState([]);
+  const [subModalOpen, setSubModalOpen] = useState(false);
+  const [subName, setSubName] = useState('');
+  const [subPrice, setSubPrice] = useState('');
+  const [subBillingDay, setSubBillingDay] = useState('15');
+  const [subUsage, setSubUsage] = useState('high'); // 'high' | 'low' | 'cancel'
+
+  React.useEffect(() => {
+    AsyncStorage.getItem('@vexa_monthly_income').then((v) => {
+      if (v) setMonthlyIncome(v);
+    }).catch(() => {});
+    AsyncStorage.getItem('@vexa_subscriptions').then((raw) => {
+      if (raw) setSubscriptions(JSON.parse(raw));
+    }).catch(() => {});
+  }, []);
+
+  const saveMonthlyIncome = (val) => {
+    const clean = String(val || '').replace(/[^0-9.,]/g, '');
+    setMonthlyIncome(clean);
+    AsyncStorage.setItem('@vexa_monthly_income', clean).catch(() => {});
+  };
+
+  const persistSubscriptions = (nextList) => {
+    setSubscriptions(nextList);
+    AsyncStorage.setItem('@vexa_subscriptions', JSON.stringify(nextList)).catch(() => {});
+  };
+
+  const handleAddSubscription = () => {
+    const priceNum = parseFloat(String(subPrice).replace(',', '.'));
+    if (!subName.trim() || !priceNum || priceNum <= 0) {
+      Alert.alert('Eksik Bilgi', 'Abonelik adı ve geçerli aylık tutar girin.');
+      return;
+    }
+    const dayNum = Math.min(31, Math.max(1, parseInt(subBillingDay, 10) || 1));
+    const nextItem = {
+      id: String(Date.now()),
+      name: subName.trim(),
+      monthlyAmount: priceNum,
+      billingDay: dayNum,
+      usage: subUsage,
+    };
+    persistSubscriptions([nextItem, ...subscriptions]);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    setSubName('');
+    setSubPrice('');
+    setSubBillingDay('15');
+    setSubUsage('high');
+    setSubModalOpen(false);
+  };
+
+  const cycleSubscriptionUsage = (id) => {
+    const order = ['high', 'low', 'cancel'];
+    const updated = subscriptions.map((s) => {
+      if (s.id !== id) return s;
+      const nextIdx = (order.indexOf(s.usage || 'high') + 1) % order.length;
+      return { ...s, usage: order[nextIdx] };
+    });
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    persistSubscriptions(updated);
+  };
+
+  const removeSubscription = (id) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    persistSubscriptions(subscriptions.filter((s) => s.id !== id));
+  };
 
   // Yeni Borç Ekleme Modalı
   const [addOpen, setAddOpen] = useState(false);
@@ -283,6 +355,46 @@ export default function DebtsScreen() {
   const activeDebts = debts.filter((d) => !d.is_paid);
   const totalMonthlyDebt = activeDebts.reduce((acc, d) => acc + Number(d.amount || 0), 0);
 
+    const activeDebts = [...debts.filter((d) => !d.is_paid)].sort((a, b) =>
+    toLocalIsoDate(a.due_date).localeCompare(toLocalIsoDate(b.due_date))
+  );
+  const paidDebts = debts.filter((d) => d.is_paid);
+
+  const classifyDebtItem = (item) => {
+    const t = String(item.title || '').toLocaleLowerCase('tr-TR');
+    if (Number(item.total_installments || 1) > 1 || item.is_variable || t.includes('taksit')) return 'installment';
+    if (t.includes('kart') || t.includes('bonus') || t.includes('maximum') || t.includes('world') || t.includes('axess') || t.includes('paraf') || t.includes('ekstre')) return 'card';
+    return 'fixed';
+  };
+
+  const filteredActiveDebts = activeDebts.filter((item) => {
+    if (debtFilter === 'all') return true;
+    return classifyDebtItem(item) === debtFilter;
+  });
+
+  const getDueBadge = (dueIso) => {
+    const todayStr = toLocalIsoDate(null);
+    const t0 = new Date(todayStr + 'T00:00:00');
+    const t1 = new Date(toLocalIsoDate(dueIso) + 'T00:00:00');
+    const diffDays = Math.round((t1 - t0) / 86400000);
+    if (diffDays < 0) return { label: Math.abs(diffDays) + ' gün gecikti', color: '#EF4444' };
+    if (diffDays === 0) return { label: 'Bugün Son Gün', color: '#F59E0B' };
+    if (diffDays <= 4) return { label: diffDays + ' gün kaldı', color: '#F59E0B' };
+    return { label: diffDays + ' gün kaldı', color: '#10B981' };
+  };
+
+  const totalMonthlyDebt = activeDebts.reduce((acc, d) => acc + Number(d.amount || 0), 0);
+  const totalMonthlySubs = subscriptions.reduce((acc, s) => acc + Number(s.monthlyAmount || 0), 0);
+  const totalYearlySubs = totalMonthlySubs * 12;
+  const lowUseYearlyWaste = subscriptions
+    .filter((s) => s.usage === 'low' || s.usage === 'cancel')
+    .reduce((acc, s) => acc + Number(s.monthlyAmount || 0) * 12, 0);
+
+  const parsedIncome = parseFloat(String(monthlyIncome || '0').replace(',', '.')) || 0;
+  const combinedObligations = totalMonthlyDebt + totalMonthlySubs;
+  const netRemainingPower = Math.max(0, parsedIncome - combinedObligations);
+  const obligationRatio = parsedIncome > 0 ? Math.min(100, Math.round((combinedObligations / parsedIncome) * 100)) : 0;
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
@@ -291,35 +403,257 @@ export default function DebtsScreen() {
         { paddingTop: Math.max(insets.top + 14, 48), paddingBottom: 135 },
       ]}
     >
-      {/* Başlık ve Yeni Borç Butonu */}
+      {/* Başlık ve Ekle Butonu */}
       <View style={styles.headerRow}>
         <View>
-          <Text style={[TYPOGRAPHY.caption, { color: colors.textMuted }]}>ÖDEME VE TAKSİT TAKVİMİ</Text>
-          <Text style={[TYPOGRAPHY.title, { color: colors.textPrimary }]}>Yaklaşan Borçlar</Text>
+          <Text style={[TYPOGRAPHY.caption, { color: colors.textMuted }]}>TEK ÇATI ÖDEME & ABONELİK MERKEZİ</Text>
+          <Text style={[TYPOGRAPHY.title, { color: colors.textPrimary }]}>
+            {activeSubTab === 'calendar' ? 'Borç & Ödeme Takvimi' : 'Gizli Abonelik Radarı'}
+          </Text>
         </View>
         <TouchableOpacity
           style={[styles.addCircleBtn, { backgroundColor: colors.primary }]}
           onPress={() => {
-            setNewDueDate(toLocalIsoDate(null));
-            setAddCalOpen(false);
-            setAddOpen(true);
+            if (activeSubTab === 'calendar') {
+              setNewDueDate(toLocalIsoDate(null));
+              setAddCalOpen(false);
+              setAddOpen(true);
+            } else {
+              setSubModalOpen(true);
+            }
           }}
         >
           <Plus size={22} color="#FFF" />
         </TouchableOpacity>
       </View>
 
-      {/* Toplam Bu Ayki Borç Özeti */}
-      <View style={[styles.summaryCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: '600' }}>
-          Bu Dönem Ödenecek Toplam Borç
-        </Text>
-        <Text style={{ color: colors.textPrimary, fontSize: 28, fontWeight: '900', marginTop: 4 }}>
-          {formatMoney(totalMonthlyDebt)} ₺
-        </Text>
+      {/* Üst Geçiş Çubuğu: Ödeme Takvimi vs Abonelik Radarı */}
+      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+        <TouchableOpacity
+          onPress={() => setActiveSubTab('calendar')}
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+            paddingVertical: 10,
+            borderRadius: 12,
+            backgroundColor: activeSubTab === 'calendar' ? colors.primary : colors.surface,
+            borderWidth: 1,
+            borderColor: activeSubTab === 'calendar' ? colors.primary : colors.border,
+          }}
+        >
+          <Calendar size={15} color={activeSubTab === 'calendar' ? '#FFF' : colors.textSecondary} />
+          <Text style={{ color: activeSubTab === 'calendar' ? '#FFF' : colors.textSecondary, fontSize: 12, fontWeight: '800' }}>
+            Ödeme Takvimi ({activeDebts.length})
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => setActiveSubTab('subscriptions')}
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+            paddingVertical: 10,
+            borderRadius: 12,
+            backgroundColor: activeSubTab === 'subscriptions' ? colors.primary : colors.surface,
+            borderWidth: 1,
+            borderColor: activeSubTab === 'subscriptions' ? colors.primary : colors.border,
+          }}
+        >
+          <Repeat size={15} color={activeSubTab === 'subscriptions' ? '#FFF' : colors.textSecondary} />
+          <Text style={{ color: activeSubTab === 'subscriptions' ? '#FFF' : colors.textSecondary, fontSize: 12, fontWeight: '800' }}>
+            Abonelik Radarı ({subscriptions.length})
+          </Text>
+        </TouchableOpacity>
       </View>
 
-      {/* Borç Kartları */}
+      {/* Maaş Sonrası Net Kalan Güç Kartı */}
+      <View style={[styles.summaryCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: '600' }}>
+            Bu Dönem Toplam Sabit Çıkış (Borç + Abonelik)
+          </Text>
+          <TouchableOpacity onPress={() => setEditingIncome(!editingIncome)}>
+            <Text style={{ color: colors.accent, fontSize: 11, fontWeight: '700' }}>
+              {editingIncome ? 'Tamam' : 'Gelir: ' + formatMoney(parsedIncome) + ' ₺'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {editingIncome && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
+            <TextInput
+              value={monthlyIncome}
+              onChangeText={saveMonthlyIncome}
+              keyboardType="numeric"
+              placeholder="Aylık Net Gelir (₺)"
+              placeholderTextColor={colors.textMuted}
+              style={{
+                flex: 1,
+                backgroundColor: colors.background,
+                color: colors.textPrimary,
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                fontSize: 14,
+                fontWeight: '700',
+              }}
+            />
+          </View>
+        )}
+
+        <Text style={{ color: colors.textPrimary, fontSize: 26, fontWeight: '900', marginTop: 4 }}>
+          {formatMoney(combinedObligations)} ₺
+        </Text>
+
+        {parsedIncome > 0 && (
+          <View style={{ marginTop: 10 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+              <Text style={{ color: '#10B981', fontSize: 11, fontWeight: '800' }}>
+                💡 Maaş Sonrası Net Kalan Güç: {formatMoney(netRemainingPower)} ₺
+              </Text>
+              <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '700' }}>
+                %{obligationRatio} sabit yük
+              </Text>
+            </View>
+            <View style={{ height: 7, borderRadius: 4, backgroundColor: colors.background, overflow: 'hidden' }}>
+              <View
+                style={{
+                  width: obligationRatio + '%',
+                  height: '100%',
+                  backgroundColor: obligationRatio > 70 ? '#EF4444' : obligationRatio > 45 ? '#F59E0B' : '#10B981',
+                }}
+              />
+            </View>
+          </View>
+        )}
+      </View>
+
+      {activeSubTab === 'subscriptions' ? (
+        <View style={{ marginTop: 4 }}>
+          {/* Yıllık Abonelik Özeti */}
+          <View style={[styles.summaryCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <View>
+                <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '600' }}>
+                  Aylık Abonelik Toplamı
+                </Text>
+                <Text style={{ color: colors.textPrimary, fontSize: 20, fontWeight: '900', marginTop: 2 }}>
+                  {formatMoney(totalMonthlySubs)} ₺ / ay
+                </Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '600' }}>
+                  Yıllık Sessiz Maliyet
+                </Text>
+                <Text style={{ color: '#F59E0B', fontSize: 20, fontWeight: '900', marginTop: 2 }}>
+                  {formatMoney(totalYearlySubs)} ₺ / yıl
+                </Text>
+              </View>
+            </View>
+
+            {lowUseYearlyWaste > 0 && (
+              <View style={{ marginTop: 10, padding: 9, borderRadius: 10, backgroundColor: '#EF444418', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <AlertTriangle size={16} color="#EF4444" />
+                <Text style={{ color: '#FCA5A5', fontSize: 11, fontWeight: '700', flex: 1 }}>
+                  Az kullanılan veya iptal adayı aboneliklerin yılda {formatMoney(lowUseYearlyWaste)} ₺ götürüyor!
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {subscriptions.length === 0 ? (
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
+                Henüz kayıtlı aboneliğin yok. Sağ üstteki + butonundan Spotify, YouTube, iCloud, Netflix veya spor salonu gibi aylık ödemelerini ekleyerek yıllık maliyetini ve kullanım durumunu takip edebilirsin.
+              </Text>
+            </View>
+          ) : (
+            subscriptions.map((sub) => {
+              const badgeMap = {
+                high: { text: 'Sık Kullanıyorum', bg: '#10B98122', fg: '#10B981' },
+                low: { text: 'Az Kullanıyorum', bg: '#F59E0B22', fg: '#F59E0B' },
+                cancel: { text: 'İptal Adayı', bg: '#EF444422', fg: '#EF4444' },
+              };
+              const st = badgeMap[sub.usage || 'high'] || badgeMap.high;
+
+              return (
+                <View
+                  key={sub.id}
+                  style={[styles.debtCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: '800' }}>{sub.name}</Text>
+                      <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>
+                        Her ayın {sub.billingDay}. günü • Yıllık: {formatMoney(Number(sub.monthlyAmount) * 12)} ₺
+                      </Text>
+                    </View>
+                    <Text style={{ color: colors.textPrimary, fontSize: 17, fontWeight: '900' }}>
+                      {formatMoney(sub.monthlyAmount)} ₺
+                    </Text>
+                  </View>
+
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
+                    <TouchableOpacity
+                      onPress={() => cycleSubscriptionUsage(sub.id)}
+                      style={{ backgroundColor: st.bg, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 }}
+                    >
+                      <Text style={{ color: st.fg, fontSize: 11, fontWeight: '800' }}>
+                        {st.text} (Değiştir)
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity onPress={() => removeSubscription(sub.id)} style={{ padding: 6 }}>
+                      <Trash2 size={16} color={colors.textMuted} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              );
+            })
+          )}
+        </View>
+      ) : (
+        <>
+          {/* Borç Kategori Filtreleri */}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+            {[
+              ['all', 'Tümü'],
+              ['card', 'Kredi Kartı'],
+              ['installment', 'Taksitli'],
+              ['fixed', 'Sabit Ödeme'],
+            ].map(([key, label]) => {
+              const active = debtFilter === key;
+              return (
+                <TouchableOpacity
+                  key={key}
+                  onPress={() => setDebtFilter(key)}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    borderRadius: 20,
+                    marginRight: 8,
+                    backgroundColor: active ? colors.accent : colors.surface,
+                    borderWidth: 1,
+                    borderColor: active ? colors.accent : colors.border,
+                  }}
+                >
+                  <Text style={{ color: active ? '#0B0D11' : colors.textSecondary, fontSize: 11, fontWeight: '800' }}>
+                    {label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+            {/* Borç Kartları */}
       {activeDebts.length === 0 ? (
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
