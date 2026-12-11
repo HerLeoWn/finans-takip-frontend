@@ -68,6 +68,7 @@ export default function HomeScreen({ navigation, currentUser, onLogout, onRestar
   const { isDark, colors, toggleTheme } = useTheme();
   const [data, setData] = useState(null);
   const [showAllTxs, setShowAllTxs] = useState(false);
+  const [expandedTxId, setExpandedTxId] = useState(null);
   const [hideBalances, setHideBalances] = useState(false);
   const [heroExpanded, setHeroExpanded] = useState(false);
 
