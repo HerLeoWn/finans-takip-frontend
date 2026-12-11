@@ -67,6 +67,7 @@ const WEEK_DAYS = [
 export default function HomeScreen({ navigation, currentUser, onLogout, onRestartTour }) {
   const { isDark, colors, toggleTheme } = useTheme();
   const [data, setData] = useState(null);
+  const [showAllTxs, setShowAllTxs] = useState(false);
   const [hideBalances, setHideBalances] = useState(false);
 
   useEffect(() => {
