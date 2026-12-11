@@ -4,7 +4,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import * as Haptics from 'expo-haptics';
 
 const { width } = Dimensions.get('window');
-const VIDEO_SIZE = Math.min(width * 0.92, 400);
+const VIDEO_SIZE = Math.min(width * 0.94, 420);
 
 export default function VexaSplashScreen({ onFinish }) {
   const finishedRef = useRef(false);
@@ -30,21 +30,35 @@ export default function VexaSplashScreen({ onFinish }) {
   });
 
   useEffect(() => {
-    // 3.04 saniyelik video tamamlandiginda yumusak gecis yap
-    const subscription = player.addListener('playToEnd', () => {
+    // Video hazir oldugu anda (readyToPlay) Android'de kesin olarak oynatmayi baslat
+    const statusSub = player.addListener('statusChange', ({ status }) => {
+      if (status === 'readyToPlay') {
+        player.play();
+      }
+    });
+
+    // Video bitince yumusakca kapat
+    const endSub = player.addListener('playToEnd', () => {
       finishSafely();
     });
 
-    // Herhangi bir duruma karsi 3.6sn maksimum guvenlik suresi
-    const safetyTimer = setTimeout(finishSafely, 3600);
+    // Ilk render sonrasi garanti baslatma ve guvenlik zamanlayicisi
+    const kickTimer = setTimeout(() => {
+      try {
+        player.play();
+      } catch (e) {}
+    }, 120);
 
-    // 2.0s Apex Lock aninda hafif dokunsal titresim
+    const safetyTimer = setTimeout(finishSafely, 3800);
+
     const hapticTimer = setTimeout(() => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    }, 2000);
+    }, 2100);
 
     return () => {
-      subscription.remove();
+      statusSub.remove();
+      endSub.remove();
+      clearTimeout(kickTimer);
       clearTimeout(safetyTimer);
       clearTimeout(hapticTimer);
     };
@@ -52,7 +66,7 @@ export default function VexaSplashScreen({ onFinish }) {
 
   return (
     <Animated.View pointerEvents="auto" style={[styles.container, { opacity: fadeOut }]}>
-      <StatusBar barStyle="light-content" backgroundColor="#0B0D11" />
+      <StatusBar barStyle="light-content" backgroundColor="#000000" />
 
       <View style={styles.videoFrame}>
         <VideoView
@@ -62,7 +76,7 @@ export default function VexaSplashScreen({ onFinish }) {
           nativeControls={false}
         />
 
-        {/* Sol ust 'AI' ve sag alt 'KlingAI 4.0' filigranlarini saf #0B0D11 ile gizleyen maskeler */}
+        {/* Saf siyah (#000000) filigran maskeleri - video zeminiyle sifir renk farki */}
         <View pointerEvents="none" style={styles.topLeftMask} />
         <View pointerEvents="none" style={styles.bottomRightMask} />
       </View>
@@ -73,7 +87,7 @@ export default function VexaSplashScreen({ onFinish }) {
 const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#0B0D11',
+    backgroundColor: '#000000',
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 9999,
@@ -82,7 +96,7 @@ const styles = StyleSheet.create({
   videoFrame: {
     width: VIDEO_SIZE,
     height: VIDEO_SIZE,
-    backgroundColor: '#0B0D11',
+    backgroundColor: '#000000',
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
@@ -90,22 +104,22 @@ const styles = StyleSheet.create({
   video: {
     width: VIDEO_SIZE,
     height: VIDEO_SIZE,
-    backgroundColor: '#0B0D11',
+    backgroundColor: '#000000',
   },
   topLeftMask: {
     position: 'absolute',
     top: 0,
     left: 0,
-    width: 64,
-    height: 52,
-    backgroundColor: '#0B0D11',
+    width: 68,
+    height: 54,
+    backgroundColor: '#000000',
   },
   bottomRightMask: {
     position: 'absolute',
     bottom: 0,
     right: 0,
-    width: 145,
-    height: 46,
-    backgroundColor: '#0B0D11',
+    width: 150,
+    height: 48,
+    backgroundColor: '#000000',
   },
 });
