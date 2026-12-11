@@ -1,21 +1,21 @@
 import React, { createContext, useContext, useState } from 'react';
 
 const DARK_COLORS = {
-  background: '#0D0F12',
-  surface: '#16191E',
-  surfaceAlt: '#1F242B',
-  border: '#262B33',
+  background: '#0C0E11',
+  surface: '#14181E',
+  surfaceAlt: '#1C212A',
+  border: '#252B36',
   primary: '#E11D48',
-  primarySoft: 'rgba(225, 29, 72, 0.14)',
-  accent: '#10B981',
-  accentSoft: 'rgba(16, 185, 129, 0.14)',
-  warning: '#F43F5E',
-  warningSoft: 'rgba(244, 63, 94, 0.14)',
+  primarySoft: 'rgba(225, 29, 72, 0.15)',
+  accent: '#00B87C',
+  accentSoft: 'rgba(0, 184, 124, 0.15)',
+  warning: '#FB7185',
+  warningSoft: 'rgba(251, 113, 133, 0.15)',
   textPrimary: '#F8FAFC',
   textSecondary: '#94A3B8',
   textMuted: '#64748B',
-  heroCardBg: '#16191E',
-  heroText: '#FFFFFF',
+  heroCardBg: '#14181E',
+  heroText: '#F8FAFC',
   heroSubText: '#94A3B8',
 };
 
@@ -30,11 +30,11 @@ const LIGHT_COLORS = {
   accentSoft: 'rgba(5, 150, 105, 0.12)',
   warning: '#E11D48',
   warningSoft: 'rgba(225, 29, 72, 0.10)',
-  textPrimary: '#0F172A',
+  textPrimary: '#0C0E11',
   textSecondary: '#475569',
   textMuted: '#64748B',
-  heroCardBg: '#16191E',
-  heroText: '#FFFFFF',
+  heroCardBg: '#14181E',
+  heroText: '#F8FAFC',
   heroSubText: '#CBD5E1',
 };
 
