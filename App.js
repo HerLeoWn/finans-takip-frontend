@@ -1,4 +1,3 @@
-import AnimatedSplash from './src/components/AnimatedSplash';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -16,6 +15,7 @@ import AuthScreen from './src/screens/AuthScreen';
 import SpotlightTour from './src/components/SpotlightTour';
 import BackendPulseLoader from './src/components/BackendPulseLoader';
 import VexaSystemOverlays from './src/components/VexaSystemOverlays';
+import AnimatedSplash from './src/components/AnimatedSplash';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { setApiUserId } from './src/services/api';
 import { registerForPushNotificationsAsync } from './src/services/notifications';
@@ -28,7 +28,6 @@ function MainTabs({ currentUser, onLogout, onRestartTour }) {
   const bottomPadding = Math.max(insets.bottom, 12);
 
   return (
-    <>
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Tab.Navigator
@@ -59,8 +58,6 @@ function MainTabs({ currentUser, onLogout, onRestartTour }) {
         <Tab.Screen name="Borçlar" component={DebtsScreen} />
         <Tab.Screen name="Portföy & Rapor" component={PortfolioReportScreen} />
       </Tab.Navigator>
-    </>
-      {!splashDone && <AnimatedSplash onFinish={() => setSplashDone(true)} />}
     </>
   );
 }
@@ -111,28 +108,27 @@ export default function App() {
     setShowTour(false);
   };
 
-  if (booting) {
-    return (
-      <ThemeProvider>
-        <BackendPulseLoader statusText="Vexa oturumu doğrulanıyor..." />
-        <VexaSystemOverlays />
-    </ThemeProvider>
-    );
-  }
-
   return (
     <ThemeProvider>
       <SafeAreaProvider>
-        {!user ? (
-          <AuthScreen onAuthenticated={handleAuthenticated} />
-        ) : (
-          <View style={{ flex: 1 }}>
-            <NavigationContainer>
-              <MainTabs currentUser={user} onLogout={handleLogout} onRestartTour={() => setShowTour(true)} />
-            </NavigationContainer>
-            {showTour && <SpotlightTour userName={user.name || 'Dostum'} onComplete={handleCompleteTour} />}
-          </View>
-        )}
+        <View style={{ flex: 1, backgroundColor: '#0D0F12' }}>
+          {booting ? (
+            <>
+              <BackendPulseLoader statusText="Vexa oturumu doğrulanıyor..." />
+              <VexaSystemOverlays />
+            </>
+          ) : !user ? (
+            <AuthScreen onAuthenticated={handleAuthenticated} />
+          ) : (
+            <View style={{ flex: 1 }}>
+              <NavigationContainer>
+                <MainTabs currentUser={user} onLogout={handleLogout} onRestartTour={() => setShowTour(true)} />
+              </NavigationContainer>
+              {showTour && <SpotlightTour userName={user.name || 'Dostum'} onComplete={handleCompleteTour} />}
+            </View>
+          )}
+          {!splashDone && <AnimatedSplash onFinish={() => setSplashDone(true)} />}
+        </View>
       </SafeAreaProvider>
     </ThemeProvider>
   );
