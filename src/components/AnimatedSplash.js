@@ -1,75 +1,60 @@
 import React, { useEffect, useRef } from 'react';
-import { Image, Animated, StyleSheet, Easing, Dimensions, StatusBar } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { Animated, StyleSheet, Dimensions, Platform } from 'react-native';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 
 const { width } = Dimensions.get('window');
-const LOGO_SIZE = Math.min(width * 0.76, 310);
+const LOGO_SIZE = Math.min(width * 0.72, 290);
+
+const isExpoGo =
+  Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
+  Constants.appOwnership === 'expo';
 
 export default function AnimatedSplash({ onFinish }) {
   const finishedRef = useRef(false);
+  const opacity = useRef(new Animated.Value(1)).current;
+  const scale = useRef(new Animated.Value(0.92)).current;
 
-  const finishSafely = () => {
+  const done = () => {
     if (finishedRef.current) return;
     finishedRef.current = true;
     if (onFinish) onFinish();
   };
 
-  const logoOpacity = useRef(new Animated.Value(0)).current;
-  const logoScale = useRef(new Animated.Value(0.86)).current;
-  const screenOpacity = useRef(new Animated.Value(1)).current;
-
   useEffect(() => {
-    const safetyTimer = setTimeout(finishSafely, 2400);
+    // Expo Go icinde bekleme yapmadan hemen gec
+    if (isExpoGo) {
+      done();
+      return;
+    }
 
-    const anim = Animated.sequence([
-      Animated.parallel([
-        Animated.timing(logoOpacity, {
-          toValue: 1,
-          duration: 650,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-        Animated.timing(logoScale, {
-          toValue: 1,
-          duration: 750,
-          easing: Easing.out(Easing.cubic),
+    const hardStop = setTimeout(done, 1900);
+
+    Animated.parallel([
+      Animated.timing(scale, {
+        toValue: 1,
+        duration: 700,
+        useNativeDriver: true,
+      }),
+      Animated.sequence([
+        Animated.delay(1100),
+        Animated.timing(opacity, {
+          toValue: 0,
+          duration: 450,
           useNativeDriver: true,
         }),
       ]),
-      Animated.delay(850),
-      Animated.timing(screenOpacity, {
-        toValue: 0,
-        duration: 380,
-        easing: Easing.inOut(Easing.quad),
-        useNativeDriver: true,
-      }),
-    ]);
+    ]).start(() => done());
 
-    anim.start(() => finishSafely());
-
-    const h1 = setTimeout(() => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    }, 550);
-
-    return () => {
-      clearTimeout(safetyTimer);
-      clearTimeout(h1);
-      anim.stop();
-    };
+    return () => clearTimeout(hardStop);
   }, []);
 
+  if (isExpoGo) return null;
+
   return (
-    <Animated.View style={[styles.screen, { opacity: screenOpacity }]}>
-      <StatusBar barStyle="light-content" backgroundColor="#0C0E11" />
+    <Animated.View pointerEvents="none" style={[styles.overlay, { opacity }]}>
       <Animated.Image
         source={require('../../assets/icon.png')}
-        style={[
-          styles.logo,
-          {
-            opacity: logoOpacity,
-            transform: [{ scale: logoScale }],
-          },
-        ]}
+        style={[styles.logo, { transform: [{ scale }] }]}
         resizeMode="contain"
       />
     </Animated.View>
@@ -77,11 +62,13 @@ export default function AnimatedSplash({ onFinish }) {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: '#0C0E11',
     justifyContent: 'center',
     alignItems: 'center',
+    zIndex: 9999,
+    elevation: 9999,
   },
   logo: {
     width: LOGO_SIZE,

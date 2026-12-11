@@ -108,14 +108,10 @@ export default function App() {
     setShowTour(false);
   };
 
-  if (!splashDone) {
-    return <AnimatedSplash onFinish={() => setSplashDone(true)} />;
-  }
-
   return (
     <ThemeProvider>
       <SafeAreaProvider>
-        <View style={{ flex: 1, backgroundColor: '#0D0F12' }}>
+        <View style={{ flex: 1, backgroundColor: '#0C0E11' }}>
           {booting ? (
             <>
               <BackendPulseLoader statusText="Vexa oturumu doğrulanıyor..." />
@@ -131,6 +127,7 @@ export default function App() {
               {showTour && <SpotlightTour userName={user.name || 'Dostum'} onComplete={handleCompleteTour} />}
             </View>
           )}
+          {!splashDone && <AnimatedSplash onFinish={() => setSplashDone(true)} />}
         </View>
       </SafeAreaProvider>
     </ThemeProvider>
