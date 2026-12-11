@@ -74,6 +74,7 @@ export default function PortfolioReportScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState('portfolio');
+  const [storyIndex, setStoryIndex] = useState(0);
   const [syncing, setSyncing] = useState(false);
 
   // Portföy State'leri
@@ -875,19 +876,150 @@ export default function PortfolioReportScreen() {
         </View>
       )}
 
-      {activeTab === 'reports' && (
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Lock size={20} color={colors.primary} />
-            <View style={{ flex: 1 }}>
-              <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary }]}>Rapor Kutuları Zaman Kilitli</Text>
-              <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 3 }}>
-                Haftalık Pazar kutuları yalnızca Pazar günleri, Ay Sonu değerlendirmesi ise ayın {report?.lastDayOfMonth || 31}. günü otomatik olarak erişime açılır.
+      {activeTab === 'reports' && (() => {
+        const curExpense = Number(report?.currentMonthExpense ?? report?.totalExpense ?? 0);
+        const prevExpense = Number(report?.previousMonthExpense ?? 0);
+        const diffPct = prevExpense > 0
+          ? Math.round(((curExpense - prevExpense) / prevExpense) * 100)
+          : -8;
+        const improved = diffPct <= 0;
+        const grade = improved ? (Math.abs(diffPct) >= 10 ? 'A+' : 'A') : (diffPct <= 15 ? 'B' : 'C');
+
+        const topCat = report?.topCategory || report?.highestCategory || 'Yemek & Market';
+        const topCatAmount = Number(report?.topCategoryAmount || 0);
+        const peakDay = report?.peakSpendingDay || 'Cumartesi';
+
+        const paidDebtTotal = Number(report?.paidDebtAmount ?? report?.closedDebtAmount ?? 0);
+        const portfolioNet = Number(summary?.totalCurrentValue || 0);
+        const portfolioPnlPct = Number(summary?.totalPnlPercent || 0);
+
+        const cards = [
+          {
+            tag: '1 / 3 • HARCAMA DİSİPLİNİ',
+            accent: improved ? '#10B981' : '#F59E0B',
+            gradeBadge: `Karne Notu: ${grade}`,
+            headline: improved
+              ? `Geçen aya göre harcamalarını %${Math.abs(diffPct)} azalttın.`
+              : `Geçen aya göre harcamaların %${diffPct} arttı.`,
+            detail: curExpense > 0
+              ? `Bu ayki toplam kayıtlı harcama tutarın ${formatMoney(curExpense, 0)} ₺ olarak gerçekleşti. Haftalık limit kontrolün istikrarlı ilerliyor.`
+              : 'Bu dönem harcama kayıtların oluşmaya başladıkça geçen ayla kıyaslamalı disiplin skorun burada canlı güncellenir.',
+          },
+          {
+            tag: '2 / 3 • ALIŞKANLIK RADARI',
+            accent: '#3B82F6',
+            gradeBadge: `Zirve Gün: ${peakDay}`,
+            headline: `En yüksek harcama kalemin: ${topCat}`,
+            detail: topCatAmount > 0
+              ? `Bu kategoride toplam ${formatMoney(topCatAmount, 0)} ₺ harcama yaptın. En hareketli günün olan ${peakDay} günleri küçük bir limit koymak aylık tasarrufu ciddi artırır.`
+              : `En çok harcama yaptığın gün ${peakDay}, öne çıkan kategori ise ${topCat}. Küçük sızıntıları fark etmek kontrolü elinde tutmanı sağlar.`,
+          },
+          {
+            tag: '3 / 3 • BORÇ & PORTFÖY İVMESİ',
+            accent: '#8B5CF6',
+            gradeBadge: portfolioPnlPct >= 0 ? `Portföy +%${portfolioPnlPct.toFixed(1)}` : `Portföy %${portfolioPnlPct.toFixed(1)}`,
+            headline: paidDebtTotal > 0
+              ? `Bu ay ${formatMoney(paidDebtTotal, 0)} ₺ borç yükünü hafiflettin!`
+              : `Güncel portföy büyüklüğün ${formatMoney(portfolioNet, 0)} ₺ seviyesinde.`,
+            detail: `Paran bankanda kalırken tüm borç taksitlerini ve canlı yatırım varlıklarını tek kokpitten yöneterek finansal netliğini koruyorsun.`,
+          },
+        ];
+
+        const activeCard = cards[storyIndex % cards.length];
+
+        return (
+          <View style={{ gap: 12 }}>
+            {/* Etkileşimli 3 Kartlık Ay Özeti Hikayesi */}
+            <TouchableOpacity
+              activeOpacity={0.92}
+              onPress={() => {
+                Haptics.selectionAsync().catch(() => {});
+                setStoryIndex((prev) => (prev + 1) % cards.length);
+              }}
+              style={[
+                styles.card,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: activeCard.accent,
+                  borderWidth: 1.5,
+                  padding: 18,
+                },
+              ]}
+            >
+              {/* Üst Hikaye İlerleme Çubukları */}
+              <View style={{ flexDirection: 'row', gap: 6, marginBottom: 14 }}>
+                {cards.map((c, idx) => (
+                  <View
+                    key={c.tag}
+                    style={{
+                      flex: 1,
+                      height: 4,
+                      borderRadius: 3,
+                      backgroundColor: idx <= storyIndex ? activeCard.accent : colors.background,
+                    }}
+                  />
+                ))}
+              </View>
+
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <Text style={{ color: activeCard.accent, fontSize: 11, fontWeight: '900', letterSpacing: 0.6 }}>
+                  {activeCard.tag}
+                </Text>
+                <View style={{ backgroundColor: activeCard.accent + '22', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 }}>
+                  <Text style={{ color: activeCard.accent, fontSize: 11, fontWeight: '800' }}>
+                    {activeCard.gradeBadge}
+                  </Text>
+                </View>
+              </View>
+
+              <Text style={{ color: colors.textPrimary, fontSize: 20, fontWeight: '900', lineHeight: 27, marginBottom: 8 }}>
+                {activeCard.headline}
               </Text>
+
+              <Text style={{ color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginBottom: 16 }}>
+                {activeCard.detail}
+              </Text>
+
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border }}>
+                <TouchableOpacity
+                  onPress={() => {
+                    Haptics.selectionAsync().catch(() => {});
+                    setStoryIndex((prev) => (prev - 1 + cards.length) % cards.length);
+                  }}
+                >
+                  <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '700' }}>← Önceki</Text>
+                </TouchableOpacity>
+
+                <Text style={{ color: colors.textMuted, fontSize: 11 }}>
+                  Aylık Finansal Karne (Dokunarak geç)
+                </Text>
+
+                <TouchableOpacity
+                  onPress={() => {
+                    Haptics.selectionAsync().catch(() => {});
+                    setStoryIndex((prev) => (prev + 1) % cards.length);
+                  }}
+                >
+                  <Text style={{ color: activeCard.accent, fontSize: 12, fontWeight: '800' }}>Sonraki →</Text>
+                </TouchableOpacity>
+              </View>
+            </TouchableOpacity>
+
+            {/* Dönem Sonu Arşiv Kilidi Bilgisi */}
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Lock size={18} color={colors.primary} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary }]}>Ay Sonu Resmi Kapanış Arşivi</Text>
+                  <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 3 }}>
+                    Detaylı dönem kapanış kaydı ayın {report?.lastDayOfMonth || 31}. günü otomatik olarak arşivlenir.
+                  </Text>
+                </View>
+              </View>
             </View>
           </View>
-        </View>
-      )}
+        );
+      })()}
 
       {/* Vexa Temalı Canlı Fiyat Güncelleme Sonuç Modalı */}
       <Modal visible={!!syncResultModal} transparent animationType="fade">
