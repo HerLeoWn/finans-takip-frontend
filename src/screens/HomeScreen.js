@@ -69,6 +69,7 @@ export default function HomeScreen({ navigation, currentUser, onLogout, onRestar
   const [data, setData] = useState(null);
   const [showAllTxs, setShowAllTxs] = useState(false);
   const [hideBalances, setHideBalances] = useState(false);
+  const [heroExpanded, setHeroExpanded] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem('@vexa_hide_balances').then((val) => {
@@ -376,7 +377,30 @@ export default function HomeScreen({ navigation, currentUser, onLogout, onRestar
           </View>
         </View>
 
-        <TouchableOpacity activeOpacity={0.85} style={styles.monthEndForecastBox} onPress={openSettings}>
+        
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => setHeroExpanded(!heroExpanded)}
+          style={{
+            marginTop: 10,
+            paddingTop: 8,
+            borderTopWidth: 1,
+            borderTopColor: 'rgba(255,255,255,0.08)',
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '700' }}>
+            {heroExpanded ? 'Bütçe Detayını Gizle' : 'Ay Sonu Tahmini & Haftalık Plan'}
+          </Text>
+          <Text style={{ color: '#00B87C', fontSize: 11, fontWeight: '800' }}>
+            {heroExpanded ? 'Gizle' : 'Göster'}
+          </Text>
+        </TouchableOpacity>
+        {heroExpanded && (
+          <View style={{ marginTop: 8 }}>
+<TouchableOpacity activeOpacity={0.85} style={styles.monthEndForecastBox} onPress={openSettings}>
           <Text style={styles.forecastLabel}>Ay Sonu Tahmini Eline Geçecek Para</Text>
           <Text style={styles.forecastValue}>{hideBalances ? '•••••• ₺' : formatMoney(data?.estimatedMonthEndCash)}</Text>
         </TouchableOpacity>
@@ -408,30 +432,31 @@ export default function HomeScreen({ navigation, currentUser, onLogout, onRestar
             </Text>
           </View>
         </View>
+          </View>
+        )}
       </View>
 
-      <View style={[styles.widgetCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <View style={styles.widgetHeader}>
-          <Sparkles size={17} color={colors.warning} />
-          <Text style={[styles.widgetTitle, { color: colors.warning }]}>AKILLI HATIRLATICI VE PLANLAMA</Text>
+      {plan?.nextDebt && (
+        <View
+          style={{
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+            borderWidth: 1,
+            borderRadius: 14,
+            paddingHorizontal: 14,
+            paddingVertical: 11,
+            marginBottom: 14,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          <CalendarClock size={16} color={colors.primary} />
+          <Text numberOfLines={1} style={{ flex: 1, color: colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
+            Sıradaki Ödeme: {plan.nextDebt.title} • {plan.nextDebt.daysLeft} gün kaldı
+          </Text>
         </View>
-        <Text style={[styles.widgetBody, { color: colors.textPrimary }]}>
-          {plan?.widgetMessage || 'Veriler senkronize ediliyor...'}
-        </Text>
-        {data?.habitBridgeTip && (
-          <View style={[styles.nextDebtBadge, { borderTopColor: colors.border }]}>
-            <Text style={[styles.nextDebtText, { color: colors.accent }]}>{data.habitBridgeTip}</Text>
-          </View>
-        )}
-        {plan?.nextDebt && (
-          <View style={[styles.nextDebtBadge, { borderTopColor: colors.border }]}>
-            <CalendarClock size={15} color={colors.primary} />
-            <Text style={[styles.nextDebtText, { color: colors.primary }]}>
-              Sonraki Ödeme: {plan.nextDebt.title} • {plan.nextDebt.formattedDate} ({plan.nextDebt.daysLeft} gün kaldı)
-            </Text>
-          </View>
-        )}
-      </View>
+      )}
 
       <View style={[styles.chartCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.chartHeader}>

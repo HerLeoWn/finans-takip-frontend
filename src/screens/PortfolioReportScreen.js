@@ -476,7 +476,35 @@ export default function PortfolioReportScreen() {
             </View>
           </View>
 
-          {/* Varlık Ekleme Formu */}
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => setTradeFormOpen(!tradeFormOpen)}
+            style={{
+              backgroundColor: colors.surface,
+              borderColor: tradeFormOpen ? colors.primary : colors.border,
+              borderWidth: 1,
+              borderRadius: 14,
+              paddingHorizontal: 14,
+              paddingVertical: 12,
+              marginBottom: 12,
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Plus size={16} color={colors.primary} />
+              <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: '800' }}>
+                {tradeFormOpen ? 'İşlem Formunu Kapat' : 'Yeni Alış / Satış Kaydı Ekle'}
+              </Text>
+            </View>
+            <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>
+              {tradeFormOpen ? 'Gizle' : 'Aç'}
+            </Text>
+          </TouchableOpacity>
+
+          {tradeFormOpen && (
+{/* Varlık Ekleme Formu */}
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary }]}>1. Varlık Türü ve İşlem Yönü</Text>
 
@@ -631,6 +659,7 @@ export default function PortfolioReportScreen() {
               <Text style={styles.primaryBtnText}>Portföye Kaydet ve Canlı Fiyat Çek</Text>
             </TouchableOpacity>
           </View>
+          )}
 
           {/* Varlık Dağılımı ve Günlük Durum */}
           <Text style={[TYPOGRAPHY.subtitle, { color: colors.textPrimary, marginBottom: 10 }]}>

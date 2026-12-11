@@ -407,9 +407,9 @@ export default function DebtsScreen() {
       {/* Başlık ve Ekle Butonu */}
       <View style={styles.headerRow}>
         <View>
-          <Text style={[TYPOGRAPHY.caption, { color: colors.textMuted }]}>TEK ÇATI ÖDEME & ABONELİK MERKEZİ</Text>
+          <Text style={[TYPOGRAPHY.caption, { color: colors.textMuted }]}>ÖDEME TAKİBİ</Text>
           <Text style={[TYPOGRAPHY.title, { color: colors.textPrimary }]}>
-            {activeSubTab === 'calendar' ? 'Borç & Ödeme Takvimi' : 'Gizli Abonelik Radarı'}
+            {activeSubTab === 'calendar' ? 'Borçlar & Taksitler' : 'Gizli Abonelik Radarı'}
           </Text>
         </View>
         <TouchableOpacity
@@ -447,7 +447,7 @@ export default function DebtsScreen() {
         >
           <Calendar size={15} color={activeSubTab === 'calendar' ? '#FFF' : colors.textSecondary} />
           <Text style={{ color: activeSubTab === 'calendar' ? '#FFF' : colors.textSecondary, fontSize: 12, fontWeight: '800' }}>
-            Ödeme Takvimi ({activeDebts.length})
+            Borçlar ({activeDebts.length})
           </Text>
         </TouchableOpacity>
 
@@ -468,7 +468,7 @@ export default function DebtsScreen() {
         >
           <Repeat size={15} color={activeSubTab === 'subscriptions' ? '#FFF' : colors.textSecondary} />
           <Text style={{ color: activeSubTab === 'subscriptions' ? '#FFF' : colors.textSecondary, fontSize: 12, fontWeight: '800' }}>
-            Abonelik Radarı ({subscriptions.length})
+            Abonelikler ({subscriptions.length})
           </Text>
         </TouchableOpacity>
       </View>
@@ -477,7 +477,7 @@ export default function DebtsScreen() {
       <View style={[styles.summaryCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: '600' }}>
-            Bu Dönem Toplam Sabit Çıkış (Borç + Abonelik)
+            Bu Dönem Toplam Çıkış
           </Text>
           <TouchableOpacity onPress={() => setEditingIncome(!editingIncome)}>
             <Text style={{ color: colors.accent, fontSize: 11, fontWeight: '700' }}>
@@ -518,7 +518,7 @@ export default function DebtsScreen() {
           <View style={{ marginTop: 10 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
               <Text style={{ color: '#10B981', fontSize: 11, fontWeight: '800' }}>
-                💡 Maaş Sonrası Net Kalan Güç: {formatMoney(netRemainingPower)} ₺
+                Maaş Sonrası Net Kalan Güç: {formatMoney(netRemainingPower)} ₺
               </Text>
               <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '700' }}>
                 %{obligationRatio} sabit yük
@@ -772,7 +772,7 @@ export default function DebtsScreen() {
                   onPress={() => handlePay(item)}
                 >
                   <CheckCircle2 size={16} color="#FFF" />
-                  <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>Ödendi İşaretle</Text>
+                  <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>Ödendi</Text>
                 </TouchableOpacity>
               </View>
             </View>
