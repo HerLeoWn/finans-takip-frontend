@@ -43,7 +43,7 @@ jobs:
           const w = 'node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/builder/widget/BaseWidget.java';
           if (fs.existsSync(w)) {
             let c = fs.readFileSync(w, 'utf8');
-            c = c.replace('import com.facebook.react.uimanager.drawable.CSSBackgroundDrawable;', 'import android.graphics.drawable.GradientDrawable;');
+            c = c.replace(/import [^;]*CSSBackgroundDrawable;/g, 'import android.graphics.drawable.GradientDrawable;');
             c = c.replace(/CSSBackgroundDrawable/g, 'GradientDrawable');
             c = c.replace('new GradientDrawable(view.getContext())', 'new GradientDrawable()');
             c = c.replace(/getReactViewBackground\(\)\.setBorderColor\([\s\S]*?\);/g, '');
